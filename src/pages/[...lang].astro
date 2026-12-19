@@ -17,6 +17,7 @@ const image=`ghcr.io/ca-x/lune:${tag.slice(1)}`
 const nav={preview:t('界面','Preview'),features:t('功能','Features'),plans:t('版本','Editions'),deploy:t('部署','Setup'),download:t('服务端','Server'),clients:t('客户端','Clients')}
 const client=process.env.CLIENT_TAG
 if(client&&!/^client-v\d+\.\d+\.\d+$/.test(client))throw Error('Invalid client tag')
+const assets=process.env.CLIENT_ASSETS && new Set(JSON.parse(process.env.CLIENT_ASSETS))
 const prefix=`LUNE-${client?.slice(8)}-`
 const platforms=[
  ['Android',t('手机与平板 · 正式签名 APK','Phone & tablet · Signed APK'),'lune-android.apk'],
@@ -24,7 +25,7 @@ const platforms=[
  ['Windows','x64 · ZIP',prefix+'windows-x86_64.zip'],
  ['macOS',t('Apple 芯片 · 未公证','Apple silicon · Not notarized'),prefix+'macos-aarch64.tar.gz'],
  ['Linux','x64 · GTK 4 + WebKitGTK 6.0',prefix+'linux-x86_64.tar.gz'],
- ['iOS',t('未签名 · 需自行签名安装','Unsigned · Sign before installing'),'lune-ios-unsigned.zip']]
+ ['iOS',t('未签名 · 需自行签名安装','Unsigned · Sign before installing'),'lune-ios-unsigned.zip']].filter(([, ,file])=>!assets || assets.has(file))
 const title=t('月白 LUNE · 自托管家庭影视中心','LUNE · Self-hosted home cinema')
 const intro=t('用月白把 NAS、Emby、影视订阅和直播频道放在一起。电脑上没看完的那一集，拿起手机就能接着看。','Bring your NAS, Emby, video feeds and live TV together. Start an episode on your laptop and pick up on your phone.')
 const shots=['desktop','mobile'].map(view=>`${base}${view}-${t('zh','en')}.webp`)
@@ -106,7 +107,7 @@ const notes=[
 <article><h3>{t('在家中自动查找','Find a server at home')}</h3><p>{t('服务端 0.5.14 起，站长在「客户端」开启局域网发现，填写宿主机的局域网 IP 并保存。懒猫请用局域网转发工具，Docker 请映射 UDP 39371 和 TCP 39372。HTTP 不加密，只向可信内网开放。','From server 0.5.14, enable LAN discovery under Clients and save the host LAN IP. Forward UDP 39371 and TCP 39372 using LazyCat LAN forwarding or Docker port mappings. HTTP is unencrypted. Restrict both ports to trusted networks.')}</p></article>
 <article><h3>{t('连接与登录','Connect and sign in')}</h3><p>{t('在同一网络选择发现的地址，或输入 IP:端口。修改过映射时，请在「自定义端口」填入外部端口并重新查找。用本地密码登录。启用家长控制后，先退出成人账号，再从儿童入口登录。','Choose a nearby site or enter IP:port. Set custom external ports and search again if needed. Sign in with your local password. With parental controls enabled, sign out of any adult session before using the child sign-in.')}</p></article>
 <article><h3>{t('电视遥控器','TV remote')}</h3><p>{t('方向键移动焦点，确认键选择，返回键逐层退出。聚焦视频后确认键播放或暂停，左右键跳转 10 秒。','Move with the D-pad, select with OK and go back one level with Back. With the video focused, OK toggles playback and left or right skips 10 seconds.')}</p></article>
-<article><h3>{t('安装与更新','Install and update')}</h3><p>{t('桌面版解压后运行 LUNE。客户端启动时检查签名更新，也可在连接页手动检查。安卓需确认安装，iOS 需自行签名。Linux 需安装 GStreamer 对应解码器，H.264 播放失败时可尝试 OpenH264。','Extract and open LUNE on desktop. The app checks signed updates on launch or from the connection screen. Confirm installation on Android. Sign iOS builds yourself. Install GStreamer codecs on Linux. Try OpenH264 if H.264 playback fails.')}</p></article>
+<article><h3>{t('安装与更新','Install and update')}</h3><p>{t('桌面版解压后运行 LUNE。客户端启动时检查签名更新，也可在连接页手动检查。安卓需确认安装。Linux 需安装 GStreamer 对应解码器，H.264 播放失败时可尝试 OpenH264。','Extract and open LUNE on desktop. The app checks signed updates on launch or from the connection screen. Confirm installation on Android. Install GStreamer codecs on Linux. Try OpenH264 if H.264 playback fails.')}</p></article>
 </div>{client&&<p><a href={`${repo}/releases/tag/${client}`}>{t('版本与校验文件','Release and checksums')} ↗</a></p>}</section>
 </main>
 <footer><p>{t('月白仅提供软件功能，不提供影视内容。请使用自有或获授权的媒体。','LUNE provides software only. Use your own media or content you have permission to access.')}<br/>{t('演示片库影像来自','Demo imagery from')} <a href="https://images.nasa.gov/">NASA</a>.</p><div><a href={base+'license.txt'}>{t('软件许可','License')}</a><a href="mailto:fnme@duck.com">{t('联系','Contact')}</a><a href={repo}>GitHub ↗</a></div></footer>

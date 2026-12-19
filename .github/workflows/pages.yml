@@ -77,6 +77,10 @@ jobs:
           tags=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name')
           client=$(grep -E '^client-v[0-9]+\.[0-9]+\.[0-9]+$' <<< "$tags" | sort -V | tail -1 || true)
           echo "CLIENT_TAG=$client" >> "$GITHUB_ENV"
+          if [[ -n $client ]]; then
+            names=$(gh release view "$client" --json assets --jq '[.assets[]|select(.size > 0 and .state == "uploaded")|.name]')
+            echo "CLIENT_ASSETS=$(jq -c . <<< "$names")" >> "$GITHUB_ENV"
+          fi
           release=$(gh release view --json tagName,assets)
           echo "LUNE_TAG=$(jq -r .tagName <<< "$release")" >> "$GITHUB_ENV"
           echo "RELEASE_URLS=$(jq -c '[.assets[]|select(.size > 0 and .state == "uploaded")|.url]' <<< "$release")" >> "$GITHUB_ENV"
@@ -88,8 +92,13 @@ jobs:
           mkdir -p dist/updates/tv
           gh release download "$CLIENT_TAG" -p '*latest.json*' -D dist/updates
           for f in latest.json latest.json.sig; do
-            mv "dist/updates/tv-$f" "dist/updates/tv/$f"
+            test -s "dist/updates/$f"
           done
+          if [[ -f dist/updates/tv-latest.json ]]; then
+            for f in latest.json latest.json.sig; do
+              mv "dist/updates/tv-$f" "dist/updates/tv/$f"
+            done
+          fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
