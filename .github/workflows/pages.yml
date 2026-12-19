@@ -13,8 +13,16 @@ jobs:
     permissions:
       contents: write
     outputs:
-      updated: ${{ steps.sync.outputs.updated }}
+      updated: ${{ steps.sync.outputs.updated || steps.client.outputs.updated }}
     steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: client
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: bash .github/sync-client.sh
       - id: sync
         name: Check the public distribution channel
         env:
@@ -66,10 +74,22 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          tags=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[] | select(.draft == false and .prerelease == false) | .tag_name')
+          client=$(grep -E '^client-v[0-9]+\.[0-9]+\.[0-9]+$' <<< "$tags" | sort -V | tail -1 || true)
+          echo "CLIENT_TAG=$client" >> "$GITHUB_ENV"
           release=$(gh release view --json tagName,assets)
           echo "LUNE_TAG=$(jq -r .tagName <<< "$release")" >> "$GITHUB_ENV"
           echo "RELEASE_URLS=$(jq -c '[.assets[]|select(.size > 0 and .state == "uploaded")|.url]' <<< "$release")" >> "$GITHUB_ENV"
       - run: npm ci && npm run build
+      - if: env.CLIENT_TAG != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p dist/updates/tv
+          gh release download "$CLIENT_TAG" -p '*latest.json*' -D dist/updates
+          for f in latest.json latest.json.sig; do
+            mv "dist/updates/tv-$f" "dist/updates/tv/$f"
+          done
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

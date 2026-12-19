@@ -566,6 +566,12 @@ footer p {
 }
 
 @media (max-width: 365px) {
+  nav {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    text-align: center;
+    row-gap: 12px;
+  }
   html[lang="zh-CN"] h1 em {
     display: block;
   }
