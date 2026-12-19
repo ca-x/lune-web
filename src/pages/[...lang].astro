@@ -1,0 +1,103 @@
+---
+import '@fontsource-variable/manrope/index.css'
+import '../style.css'
+import { features } from '../features'
+export function getStaticPaths(){return [undefined,'en'].map(lang=>({params:{lang}}))}
+const en=Astro.params.lang==='en',t=(zh:string,us:string)=>en?us:zh
+const base=import.meta.env.BASE_URL, repo='https://github.com/ca-x/lune-web'
+const tag=process.env.LUNE_TAG||'v0.5.13'
+if(!/^v\d+\.\d+\.\d+$/.test(tag))throw Error('Invalid release tag')
+const urls=process.env.RELEASE_URLS && new Set(JSON.parse(process.env.RELEASE_URLS))
+const downloads=['lune-linux-amd64.tar.gz','lune-linux-arm64.tar.gz','SHA256SUMS'].map(file=>{
+ const url=`${repo}/releases/download/${tag}/${file}`
+ if(urls&&!urls.has(url))throw Error(`Missing release asset ${file}`)
+ return url
+})
+const image=`ghcr.io/ca-x/lune:${tag.slice(1)}`
+const nav={preview:t('界面','Preview'),features:t('功能','Features'),plans:t('版本','Editions'),deploy:t('部署','Setup'),download:t('下载','Downloads')}
+const title=t('月白 LUNE · 自托管家庭影视中心','LUNE · Self-hosted home cinema')
+const intro=t('用月白把 NAS、Emby、影视订阅和直播频道放在一起。电脑上没看完的那一集，拿起手机就能接着看。','Bring your NAS, Emby, video feeds and live TV together. Start an episode on your laptop and pick up on your phone.')
+const shots=['desktop','mobile'].map(view=>`${base}${view}-${t('zh','en')}.webp`)
+const captions=[t('电脑端 · 浏览片库','Desktop · Library'),t('手机端 · 视频播放','Mobile · Player')]
+const auth=`umask 077
+password=$(openssl rand -hex 24)
+printf 'USERNAME=admin\\nPASSWORD=%s\\n' "$password" > .env`
+const compose=`services:
+  lune:
+    image: ${image}
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - lune-data:/app/data
+volumes:
+  lune-data:`
+const run=`docker run -d --name lune --restart unless-stopped \\
+  --env-file .env -p 127.0.0.1:3000:3000 \\
+  -v lune-data:/app/data ${image}`
+const snippets=[['Docker Compose',`${auth}\ncat > compose.yaml <<'YAML'\n${compose}\nYAML\ndocker compose up -d`],['Docker CLI',`${auth}\n${run}`],['Linux',`arch=amd64  # ARM64: arch=arm64
+url=${repo}/releases/download/${tag}
+file="lune-linux-$arch.tar.gz"
+curl -fLO "$url/$file"
+curl -fLO "$url/SHA256SUMS"
+awk -v name="$file" '$2 == name {print $1 "  " name}' SHA256SUMS | sha256sum -c -
+tar -xzf "$file"
+${auth}
+./lune`]].map(([label,code])=>[label,`(\nset -eC\n${code}\n)`])
+const plans=[[t('自托管版','Selfhost'),'20','1','3',t('个人非商业使用，默认启用，无期限。','Included for personal, non-commercial use. No expiration.')],[t('专业版','Professional'),'200','5','6',t('绑定一个域名，适合需要更多账号的站点。','For larger groups on a single licensed domain.')],[t('旗舰版','Ultimate'),...Array(3).fill(t('不限','Unlimited')),t('可开启个人影视订阅，支持指定域名或通配授权。','Personal video feeds and single-domain or wildcard licensing.')]]
+const notes=[
+ [t('第一次登录','First sign-in'),t('在服务器本机打开 http://localhost:3000，用 admin 和 .env 中生成的密码登录。请用密码管理器保存密码。站点初始化后使用数据库中的账号。','Open http://localhost:3000 on the server. Sign in as admin with the generated password in .env. Store it securely. Existing installations use the account saved in the database.')],
+ [t('添加第一批影片','Add your first videos'),t('在「站点管理 → 播放源 → 配置」导入获授权的订阅，预览后保存。使用 NAS 时先启用「本地片库」插件，添加共享并扫描。','In Site management → Sources → Configuration, preview and save an authorized feed. For NAS media, enable Local library, connect your share and scan.')],
+ [t('手机和远程访问','Mobile & remote access'),t('示例仅将 Docker 端口绑定到本机。通过 HTTPS 反向代理访问时，配置 SITE_BASE，保留 Host 和协议，转发 WebSocket，允许 Range，并关闭搜索接口缓冲。','The Docker examples bind to loopback. For a reverse proxy set SITE_BASE to your HTTPS origin, preserve Host and scheme, forward WebSocket and Range, and disable buffering for search.')],
+ [t('升级与备份','Updates & backups'),t('升级前用「备份与恢复」导出加密快照，另存 lune-license.vk 和 lune-device.key。更新 Compose 的镜像版本后运行 docker compose pull 和 docker compose up -d，保留原数据卷。','Export an encrypted snapshot and separately save lune-license.vk and lune-device.key. Change the Compose image tag, run docker compose pull and docker compose up -d, and keep the same data volume.')]]
+---
+<!doctype html>
+<html lang={t('zh-CN','en')}>
+<head>
+<meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>{title}</title><meta name="description" content={intro}/><link rel="icon" href={base+'icon-192.png'}/>
+<link rel="canonical" href={Astro.url}/><link rel="alternate" hreflang="zh-CN" href={new URL(base,Astro.site)}/><link rel="alternate" hreflang="en" href={new URL(base+'en/',Astro.site)}/>
+<meta property="og:image" content={new URL(shots[0],Astro.site)}/><meta property="og:title" content={title}/>
+<script is:inline>try{const mode=localStorage.getItem('lune-site-theme');if(mode==='dark'||mode==='light')document.documentElement.style.colorScheme=mode}catch{}</script>
+</head>
+<body>
+<header><a class="brand" href={base+(en?'en/':'')}><img src={base+'lune.webp'} width="42" height="42" alt=""/>{t('月白','LUNE')}{!en&&<small>LUNE</small>}</a>
+<nav>{Object.entries(nav).map(([id,label])=><a href={'#'+id}>{label}</a>)}</nav>
+<div class="tools"><a id="lang" href={base+t('en/','')} lang={t('en','zh-CN')}>{t('English','中文')}</a><select id="theme" aria-label={t('主题','Theme')}><option value="auto">{t('跟随系统','System')}</option><option value="light">{t('浅色','Light')}</option><option value="dark">{t('深色','Dark')}</option></select></div></header>
+<main>
+<div class="hero">
+<svg class="sky" viewBox="0 0 1440 760" aria-hidden="true" fill="none">
+{[0,1,2,3,4].map(i=><ellipse cx="720" cy="649" rx={814+i*45} ry={420+i*43} transform="rotate(-15 720 649)" stroke="currentColor" opacity={.35-i*.05}/>) }
+{[[159,287,10],[1235,182,16],[1130,71,5],[311,103,6],[347,330,6],[1320,318,5]].map(([x,y,r])=><path transform={`translate(${x} ${y}) scale(${r})`} fill="currentColor" d="M0 -1 Q0 0 1 0 Q0 0 0 1 Q0 0 -1 0 Q0 0 0 -1"/>)}
+</svg>
+<a class="version" href={repo+'/releases/tag/'+tag}><span></span>LUNE {tag} <b>↗</b></a>
+<h1>{t('把家里的片库，','Your library, ')}<em>{t('装进口袋','on every screen')}</em></h1>
+<p>{intro}</p><div class="ctas"><a class="primary" href="#deploy">{t('用 Docker 部署','Deploy with Docker')} <span>→</span></a><a class="outline" href="#download">{t('下载 Linux 版','Download for Linux')} <span>↓</span></a></div>
+<div id="preview" class="devices">{shots.map((src,i)=><button data-shot class={i?'phone':'desktop'} aria-label={t('放大','Enlarge ')+captions[i]}><img src={src} width={i?780:1600} height={i?1688:1080} alt={captions[i]} fetchpriority="high"/></button>)}</div>
+<div class="captions">{captions.map((s,i)=><button data-zoom={i}>{s} ↗</button>)}</div>
+<dialog aria-label={nav.preview}><button id="close" aria-label={t('关闭','Close')}>×</button><img id="large" alt=""/></dialog>
+</div>
+<section id="features"><div class="heading"><div><small>01 / {nav.features}</small><h2>{t('从找片到一起看','From discovery to watch parties')}</h2></div><p>{t('按需启用插件。部分服务需要自备账号、API 密钥或网络环境。','Enable plugins as needed. Some services require an account, API key or network configuration.')}</p></div>
+<div class="catalog">{features.map(([zh,us,rows],i)=><details open={i===0}><summary><span>0{i+1}</span>{t(zh,us)}</summary><div class="entries">{rows.map(([a,b,c,d])=><article><h3>{t(a,b)}</h3><p>{t(c,d)}</p></article>)}</div></details>)}</div></section>
+<section id="plans"><small>02 / {nav.plans}</small><h2>{t('选择适合你的版本','Choose an edition')}</h2><div class="plans">{plans.map(([name,...values])=><article><h3>{name}</h3><p>{values[3]}</p><dl>{[t('成员账号','Members'),t('其中儿童账号','Child accounts'),t('用户组','Groups')].map((item,i)=><div><dt>{item}</dt><dd>{values[i]}</dd></div>)}</dl></article>)}</div>
+<p>{t('站长不占账号名额。在「站点管理 → 关于 → 授权设置」查看价格、使用折扣码、购买或续期。可导入离线授权。在线授权绑定一个实例，迁移需邮箱验证，离线宽限最长 7 天且不超过购买期限。','The owner is excluded from limits. See Site management → About → License settings for pricing, coupons, purchase, renewal and offline import. Online licenses bind to one instance. Transfers require email verification. Offline access lasts up to seven days within the paid term.')}</p></section>
+<section id="deploy"><small>03 / {nav.deploy}</small><h2>{t('在自己的服务器上运行','Run LUNE on your server')}</h2>
+<p>{t('在新的空目录执行以下命令，需要 OpenSSL。Docker 镜像支持 Linux amd64 和 arm64。使用二进制时默认监听所有网卡，请先配置防火墙。','Run in an empty directory with OpenSSL installed. Docker supports Linux amd64 and arm64. The native binary listens on all interfaces by default. Configure a firewall first.')}</p>
+<div class="terminal"><div class="switch">{snippets.map(([label],i)=><button aria-pressed={i===0} data-tab={i}>{label}</button>)}<button id="copy" data-done={t('已复制','Copied')}>{t('复制','Copy')}</button></div>
+{snippets.map(([,code],i)=><pre hidden={i!==0} tabindex="0"><code>{code}</code></pre>)}</div>
+<div class="entries">{notes.map(([heading,desc])=><article><h3>{heading}</h3><p>{desc}</p></article>)}</div></section>
+<section id="download"><small>04 / {nav.download}</small><h2>{t('下载月白','Download LUNE')} <em>{tag}</em></h2>
+<div class="downloads">{downloads.map((href,i)=><a href={href}><span>{['Linux · amd64','Linux · arm64','SHA256SUMS'][i]}<small>{href.split('/').pop()}</small></span>↓</a>)}</div><p>{t('解压后运行 ./lune。切换本地备用音轨需安装 FFmpeg 和 FFprobe。','Extract and run ./lune. Alternate local audio tracks require FFmpeg and FFprobe.')} <a href={repo+'/releases'}>{t('所有版本','All releases')} ↗</a> · <a href="https://github.com/lazycat-contrib/lune-lzcapp">{t('懒猫微服','LazyCat')} ↗</a></p></section>
+</main>
+<footer><p>{t('月白仅提供软件功能，不提供影视内容。请使用自有或获授权的媒体。','LUNE provides software only. Use your own media or content you have permission to access.')}<br/>{t('演示片库影像来自','Demo imagery from')} <a href="https://images.nasa.gov/">NASA</a>.</p><div><a href={base+'license.txt'}>{t('软件许可','License')}</a><a href="mailto:fnme@duck.com">{t('联系','Contact')}</a><a href={repo}>GitHub ↗</a></div></footer>
+<script>
+const theme=document.querySelector<HTMLSelectElement>('#theme')!;theme.value=document.documentElement.style.colorScheme||'auto';theme.onchange=()=>{document.documentElement.style.colorScheme=theme.value==='auto'?'light dark':theme.value;try{localStorage.setItem('lune-site-theme',theme.value)}catch{}}
+const lang=document.querySelector<HTMLAnchorElement>('#lang')!;lang.onclick=()=>lang.hash=location.hash
+const dialog=document.querySelector('dialog')!,large=document.querySelector<HTMLImageElement>('#large')!,shots=document.querySelectorAll<HTMLImageElement>('[data-shot] img');
+document.querySelectorAll<HTMLButtonElement>('[data-shot],[data-zoom]').forEach((b,i)=>b.onclick=()=>{const img=shots[i%2];large.src=img.src;large.alt=img.alt;dialog.showModal()});dialog.onclick=()=>dialog.close()
+const tabs=document.querySelectorAll<HTMLButtonElement>('[data-tab]'),blocks=document.querySelectorAll('pre'),copy=document.querySelector<HTMLButtonElement>('#copy')!,original=copy.textContent;let timer:number;
+tabs.forEach((b,i)=>b.onclick=()=>{tabs.forEach((t,j)=>{t.setAttribute('aria-pressed',String(i===j));blocks[j].hidden=i!==j});copy.textContent=original});
+copy.onclick=async()=>{const el=document.querySelector('pre:not([hidden])')!;try{await navigator.clipboard.writeText(el.textContent!);copy.textContent=copy.dataset.done!;clearTimeout(timer);timer=window.setTimeout(()=>copy.textContent=original,1800)}catch{const r=document.createRange();r.selectNodeContents(el);window.getSelection()?.removeAllRanges();window.getSelection()?.addRange(r)}}
+</script>
+</body></html>
