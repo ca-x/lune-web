@@ -24,8 +24,7 @@ const platforms=[
  ['Android TV',t('电视与机顶盒 · 正式签名 APK','TV & set-top box · Signed APK'),'lune-android-tv.apk'],
  ['Windows','x64 · ZIP',prefix+'windows-x86_64.zip'],
  ['macOS',t('Apple 芯片 · 未公证','Apple silicon · Not notarized'),prefix+'macos-aarch64.tar.gz'],
- ['Linux','x64 · GTK 4 + WebKitGTK 6.0',prefix+'linux-x86_64.tar.gz'],
- ['iOS',t('未签名 · 需自行签名安装','Unsigned · Sign before installing'),'lune-ios-unsigned.zip']].filter(([, ,file])=>!assets || assets.has(file))
+ ['Linux','x64 · GTK 4 + WebKitGTK 6.0',prefix+'linux-x86_64.tar.gz']].filter(([, ,file])=>!assets || assets.has(file))
 const title=t('月白 LUNE · 自托管家庭影视中心','LUNE · Self-hosted home cinema')
 const intro=t('用月白把 NAS、Emby、影视订阅和直播频道放在一起。电脑上没看完的那一集，拿起手机就能接着看。','Bring your NAS, Emby, video feeds and live TV together. Start an episode on your laptop and pick up on your phone.')
 const shots=['desktop','mobile'].map(view=>`${base}${view}-${t('zh','en')}.webp`)

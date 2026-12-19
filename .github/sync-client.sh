@@ -20,11 +20,11 @@ docker cp "$cid:/VERSION" .
 tag=$(cat VERSION)
 [[ $tag =~ ^client-v[0-9]+\.[0-9]+\.[0-9]+$ ]]
 if [[ $tag == "$previous" || $(printf '%s\n%s\n' "$tag" "$previous" | sort -V | tail -1) != "$tag" ]]; then exit 0; fi
-files=(LUNE-"${tag#client-v}"-{linux-x86_64.tar.gz,macos-aarch64.tar.gz,windows-x86_64.zip} lune-{android-tv.apk,android.apk,ios-unsigned.zip} latest.json{,.sig} tv-latest.json{,.sig})
+files=(LUNE-"${tag#client-v}"-{linux-x86_64.tar.gz,macos-aarch64.tar.gz,windows-x86_64.zip} lune-{android-tv.apk,android.apk} latest.json{,.sig} tv-latest.json{,.sig})
 for file in SHA256SUMS "${files[@]}"; do
   docker cp "$cid:/$file" .
   [[ -s $file && ! -L $file ]]
 done
 sha256sum "${files[@]}" | cmp - SHA256SUMS
-gh release create "$tag" --latest=false --target "$GITHUB_SHA" --title "月白客户端 · LUNE ${tag#client-v}" --notes "Android & Android TV signed APKs. Desktop archives. macOS ad hoc, iOS unsigned (requires signing). Source archives contain the website only. Bundle $digest" SHA256SUMS "${files[@]}"
+gh release create "$tag" --latest=false --target "$GITHUB_SHA" --title "月白客户端 · LUNE ${tag#client-v}" --notes "Android & Android TV signed APKs. Desktop archives. macOS ad hoc. Source archives contain the website only. Bundle $digest" SHA256SUMS "${files[@]}"
 echo 'updated=true' >> "$GITHUB_OUTPUT"
