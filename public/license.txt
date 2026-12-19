@@ -1,0 +1,30 @@
+LUNE Software License Terms
+Copyright (c) 2026 the LUNE copyright holders. All rights reserved.
+
+These terms apply to the LUNE application beginning with version 0.3.14,
+to the extent the applicable rights are held by the LUNE copyright holders.
+Earlier versions and material previously offered under Apache License 2.0
+remain available under the rights granted with those versions. Independent
+components and third-party assets retain their original licenses. See also
+LICENSE-APACHE-2.0 and the notices supplied with the optional qBittorrent
+adapter and other third-party components.
+
+1. Personal use. You may download, build and run the included Selfhost edition
+   for your own non-commercial use, within its published account limits.
+
+2. Commercial use and paid editions. Commercial use and use of Professional
+   or Ultimate require authorization issued by the LUNE rights holder. An
+   offline license grants use of the designated edition to its named holder
+   within the account limits, authorized domains and validity period of the
+   grant. Any additional commercial terms supplied by the rights holder also
+   apply. The scope of commercial use under a Selfhost license must be agreed
+   with the rights holder.
+
+3. Distribution. You may make copies necessary for permitted installation and
+   backup. Redistribution, resale, offering LUNE as a service or sharing an
+   issued license requires permission from the applicable rights holder,
+   except where a separate license or applicable law grants that right.
+
+4. Warranty. To the extent permitted by law, the software is provided as is,
+   without warranties of any kind. The rights holders are not liable for
+   damages arising from its use except where liability cannot be excluded.
