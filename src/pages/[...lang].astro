@@ -91,7 +91,7 @@ const notes=[
 <section id="features"><div class="heading"><div><small>01 / {nav.features}</small><h2>{t('从找片到一起看','From discovery to watch parties')}</h2></div><p>{t('按需启用插件。部分服务需要自备账号、API 密钥或网络环境。','Enable plugins as needed. Some services require an account, API key or network configuration.')}</p></div>
 <div class="catalog">{features.map(([zh,us,rows],i)=><details open={i===0}><summary><span>0{i+1}</span>{t(zh,us)}</summary><div class="entries">{rows.map(([a,b,c,d])=><article><h3>{t(a,b)}</h3><p>{t(c,d)}</p></article>)}</div></details>)}</div></section>
 <section id="plans"><small>02 / {nav.plans}</small><h2>{t('选择适合你的版本','Choose an edition')}</h2><div class="plans">{plans.map(([name,...values])=><article><h3>{name}</h3><p>{values[3]}</p><dl>{[t('成员账号','Members'),t('其中儿童账号','Child accounts'),t('用户组','Groups')].map((item,i)=><div><dt>{item}</dt><dd>{values[i]}</dd></div>)}</dl></article>)}</div>
-<p>{t('站长不占账号名额。在「站点管理 → 关于 → 授权设置」查看价格、使用折扣码、购买或续期。可导入离线授权。在线授权绑定一个实例，迁移需邮箱验证，离线宽限最长 7 天且不超过购买期限。','The owner is excluded from limits. See Site management → About → License settings for pricing, coupons, purchase, renewal and offline import. Online licenses bind to one instance. Transfers require email verification. Offline access lasts up to seven days within the paid term.')}</p></section>
+<p>{t('站长不占账号名额。在「站点管理 → 关于 → 授权设置」查看价格、使用折扣码、购买或续期。可导入离线授权。在线授权绑定一个实例，迁移需邮箱验证，离线宽限最长 7 天且不超过购买期限。','The owner is excluded from limits. See Site management → About → License settings for pricing, coupons, purchase, renewal and offline import. Online licenses bind to one instance. Transfers require email verification. Offline access lasts up to seven days within the paid term.')} <a href="#license">{t('查看代码授权范围','Review code licensing')}</a></p></section>
 <section id="deploy"><small>03 / {nav.deploy}</small><h2>{t('在自己的服务器上运行','Run LUNE on your server')}</h2>
 <p>{t('在新的空目录执行以下命令，需要 OpenSSL。Docker 镜像支持 Linux amd64 和 arm64。使用二进制时默认监听所有网卡，请先配置防火墙。','Run in an empty directory with OpenSSL installed. Docker supports Linux amd64 and arm64. The native binary listens on all interfaces by default. Configure a firewall first.')}</p>
 <div class="terminal"><div class="switch">{snippets.map(([label],i)=><button aria-pressed={i===0} data-tab={i}>{label}</button>)}<button id="copy" data-done={t('已复制','Copied')}>{t('复制','Copy')}</button></div>
@@ -108,8 +108,33 @@ const notes=[
 <article><h3>{t('电视遥控器','TV remote')}</h3><p>{t('方向键移动焦点，确认键选择，返回键逐层退出。聚焦视频后确认键播放或暂停，左右键跳转 10 秒。','Move with the D-pad, select with OK and go back one level with Back. With the video focused, OK toggles playback and left or right skips 10 seconds.')}</p></article>
 <article><h3>{t('安装与更新','Install and update')}</h3><p>{t('桌面版解压后运行 LUNE。客户端启动时检查签名更新，也可在连接页手动检查。安卓需确认安装。Linux 需安装 GStreamer 对应解码器，H.264 播放失败时可尝试 OpenH264。','Extract and open LUNE on desktop. The app checks signed updates on launch or from the connection screen. Confirm installation on Android. Install GStreamer codecs on Linux. Try OpenH264 if H.264 playback fails.')}</p></article>
 </div>{client&&<p><a href={`${repo}/releases/tag/${client}`}>{t('版本与校验文件','Release and checksums')} ↗</a></p>}</section>
+<section id="license" aria-labelledby="license-title">
+  <small>06 / {t('许可','Licensing')}</small>
+  <h2 id="license-title">{t('代码授权与使用范围','Code licensing and permitted uses')}</h2>
+  <div class="entries">
+    <article>
+      <h3>{t('月白软件','LUNE software')}</h3>
+      <p>{t('自 v0.3.14 起，月白采用《月白软件许可条款》。个人可在账号限额内下载、构建并运行自托管版，用于非商业用途。商业使用、专业版和旗舰版均需取得授权。','The LUNE Software License Terms apply from v0.3.14. You may download, build and run Selfhost for personal, non-commercial use within its account limits. Commercial use and the Professional and Ultimate editions require authorization.')}</p>
+      <a href={base+'license.txt'}>{t('阅读软件许可原文（英文）','Read the software license')}</a>
+    </article>
+    <article>
+      <h3>{t('复制与再分发','Copying and redistribution')}</h3>
+      <p>{t('你可以为获准的安装和备份制作必要副本。购买付费版不会自动获得源码或再分发权。除非法律或其他适用许可另有授权，再分发、转售、对外提供月白服务或共享授权文件均须事先取得许可。','You may make copies needed for permitted installation and backup. Buying an edition does not grant source access or redistribution rights. Unless applicable law or a separate license allows it, you need permission to redistribute or resell LUNE, offer it as a service or share a license file.')}</p>
+      <a href="mailto:fnme@duck.com">{t('咨询授权','Licensing inquiries')} · fnme@duck.com</a>
+    </article>
+    <article>
+      <h3>{t('历史版本与独立组件','Earlier releases and separate components')}</h3>
+      <p>{t('早期版本按发布时的许可使用。已按 ','Earlier releases retain their original terms. Code previously released under ')}<a href={base+'apache-2.0.txt'}>Apache License 2.0</a>{t(' 发布的代码保留原授权。可选的 qBittorrent 适配器采用 ',' remains under that license. The optional qBittorrent adapter uses ')}<a href={base+'agpl-3.0.txt'}>AGPL-3.0-only</a>{t('。其源码位于 Linux 发行包的 ','. Its source is in ')}<code>qbittorrent-source/</code>{t(' 或容器的 ',' in the Linux archive and ')}<code>/usr/share/lune/qbittorrent-source/</code>{t('。其他第三方组件和素材沿用各自许可。',' in the container. Other third-party components and assets retain their own licenses.')}</p>
+    </article>
+    <article>
+      <h3>{t('官网代码','Website code')}</h3>
+      <p>{t('GitHub 发布页自动生成的 Source code 压缩包只包含官网代码。月白服务端和客户端源码由私有仓库管理。官网自有代码未授予通用开源许可，如需在其他项目中复用，请先联系权利人。','The Source code archives generated by GitHub contain only this website. The server and client sources are maintained in a private repository. The original website code has no general open-source license. Contact the rights holder before reusing it in another project.')}</p>
+      <a href={repo}>{t('查看官网仓库','View the website repository')} ↗</a>
+    </article>
+  </div>
+</section>
 </main>
-<footer><p>{t('月白仅提供软件功能，不提供影视内容。请使用自有或获授权的媒体。','LUNE provides software only. Use your own media or content you have permission to access.')}<br/>{t('演示片库影像来自','Demo imagery from')} <a href="https://images.nasa.gov/">NASA</a>.</p><div><a href={base+'license.txt'}>{t('软件许可','License')}</a><a href="mailto:fnme@duck.com">{t('联系','Contact')}</a><a href={repo}>GitHub ↗</a></div></footer>
+<footer><p>{t('月白仅提供软件功能，不提供影视内容。请使用自有或获授权的媒体。','LUNE provides software only. Use your own media or content you have permission to access.')}<br/>{t('演示片库影像来自','Demo imagery from')} <a href="https://images.nasa.gov/">NASA</a>.</p><div><a href="#license">{t('代码授权','Code licensing')}</a><a href="mailto:fnme@duck.com">{t('联系','Contact')}</a><a href={repo}>GitHub ↗</a></div></footer>
 <script>
 const theme=document.querySelector<HTMLSelectElement>('#theme')!;theme.value=document.documentElement.style.colorScheme||'auto';theme.onchange=()=>{document.documentElement.style.colorScheme=theme.value==='auto'?'light dark':theme.value;try{localStorage.setItem('lune-site-theme',theme.value)}catch{}}
 const lang=document.querySelector<HTMLAnchorElement>('#lang')!;lang.onclick=()=>lang.hash=location.hash

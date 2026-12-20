@@ -576,3 +576,24 @@ footer p {
     display: block;
   }
 }
+
+#license article {
+  overflow-wrap: anywhere;
+  font-size: 15px;
+}
+#license a,
+#plans p a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+#license article > a {
+  display: inline-block;
+  margin-top: 8px;
+}
+#license code {
+  font-size: .92em;
+}
+footer div {
+  flex-wrap: wrap;
+}

@@ -9,3 +9,13 @@
 ## 发布
 
 GitHub Actions 每 30 分钟检查一次公开 GHCR 的 `linux-downloads` 分发标签，也可手动运行 Website。工作流只提取 VERSION、SHA256SUMS 和两个固定名称的 Linux 归档。校验通过后发布稳定版并重新部署网站，已有版本不会覆盖。首个公开版本 v0.5.13 从原版发行包校验后导入。网站下载链接只使用公开 Release 的已上传文件。
+
+## 代码授权与使用范围 · Code licensing
+
+[中文授权说明](https://ca-x.github.io/lune-web/#license) · [English licensing guide](https://ca-x.github.io/lune-web/en/#license)
+
+- 月白自 v0.3.14 起采用[软件许可条款](public/license.txt)。个人非商业自托管须遵守账号限额。商业使用、专业版和旗舰版需要授权。购买付费版不会自动授予源码访问权或再分发权。
+- 已按 [Apache License 2.0](public/apache-2.0.txt) 发布的代码保留原授权。可选 qBittorrent 适配器采用 [AGPL-3.0-only](public/agpl-3.0.txt)，对应源码随 Linux 发行包和容器提供。第三方组件和素材保留各自许可。
+- 本仓库的自有官网代码未授予通用开源许可。GitHub 自动生成的 Source code 归档只包含官网代码。复用或商业授权请联系 [fnme@duck.com](mailto:fnme@duck.com)。
+
+GitHub’s Source code archives contain the website only. No general open-source license has been granted for the original website code. The [LUNE Software License Terms](public/license.txt) apply to LUNE from v0.3.14. Earlier grants and separate component licenses remain in effect. Contact [fnme@duck.com](mailto:fnme@duck.com) about reuse or commercial licensing.
