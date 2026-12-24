@@ -1,0 +1,167 @@
+name: LUNE client
+on:
+  workflow_dispatch:
+    inputs:
+      verify:
+        description: Build private main without releasing
+        type: boolean
+        default: true
+      tag:
+        required: true
+        type: string
+      sha:
+        description: Expected private commit
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: build-${{ inputs.tag }}
+  cancel-in-progress: false
+jobs:
+  validate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - env:
+          TAG: ${{ inputs.tag }}
+        run: '[[ $TAG =~ ^client-v[0-9]+\.[0-9]+\.[0-9]+$ ]]'
+  build:
+    needs: validate
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {target: linux, os: ubuntu-24.04}
+          - {target: windows, os: windows-2025}
+          - {target: macos, os: macos-15}
+          - {target: android, os: ubuntu-24.04}
+          - {target: android-tv, os: ubuntu-24.04}
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: client
+    env:
+      TAG: ${{ inputs.tag }}
+      TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: ca-x/lune
+          ref: ${{ inputs.verify && 'refs/heads/main' || format('refs/tags/{0}', inputs.tag) }}
+          token: ${{ secrets.SRC_READ_TOKEN }}
+          persist-credentials: false
+      - name: Check source revision
+        shell: bash
+        working-directory: .
+        env:
+          EXPECTED: ${{ inputs.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED"
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Verify CLI and select variant
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          exec > "$RUNNER_TEMP/prepare.log" 2>&1
+          [[ $TAG == client-v$(node -p "require('./nsh.json').version") ]]
+          case "$RUNNER_OS" in
+            Linux) file=nsh-linux-x86_64.tar.gz; digest=2db39dbf996459f477d34d7ab95e730ec4af1902965fd0b6cb9ea34bc1a18ed6 ;;
+            macOS) file=nsh-macos-arm64.tar.gz; digest=cc5d47a2b914517ccf87d1077562daf8c4f1849ae2bd5a885290642f1aa50678 ;;
+            Windows) file=nsh-windows-x86_64.zip; digest=85f8fd4be215834b92863a0fe882bab6fd4a35873017730331e6d3f253d0b896 ;;
+          esac
+          gh release download v0.10.1 -R longbridge/nsh -p "$file"
+          python -c 'import hashlib,sys,shutil;assert hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest()==sys.argv[2];shutil.unpack_archive(sys.argv[1],"cli")' "$file" "$digest"
+          python -c 'from pathlib import Path;print(next(p for p in Path("cli").rglob("*") if p.is_file() and p.name in ("nsh","nsh.exe")).resolve().parent)' >> "$GITHUB_PATH"
+          if [[ $TARGET == android-tv ]]; then
+            node tools/prepare.mjs --tv
+            jq '.id+=".tv" | .name="LUNE TV" | .android.screenOrientation="landscape"' nsh.json > tv.json && mv tv.json nsh.json
+            curl -fsSL --retry 3 https://github.com/iBotPeaches/Apktool/releases/download/v3.0.3/apktool_3.0.3.jar -o "$RUNNER_TEMP/apktool.jar"
+            echo "dbf930b076c6b9be08d57c449cacefc3bdd6b71ebd59b3066fc0e1f5b14f9423  $RUNNER_TEMP/apktool.jar" | sha256sum -c -
+          else
+            node tools/prepare.mjs
+          fi
+          mkdir release
+      - if: matrix.target == 'linux'
+        run: sudo apt-get update && sudo apt-get install -y libdbus-1-dev libwebkitgtk-6.0-dev libxdo-dev libasound2-dev
+      - if: startsWith(matrix.target, 'android')
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0' 'ndk;28.2.13676358'
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
+          rustup target add aarch64-linux-android armv7-linux-androideabi
+      - run: nsh check > "$RUNNER_TEMP/check.log" 2>&1
+      - if: matrix.target == 'linux' || matrix.target == 'android-tv'
+        run: |
+          exec > "$RUNNER_TEMP/test.log" 2>&1
+          nsh build && nsh test
+      - if: startsWith(matrix.target, 'android')
+        env:
+          LUNE_ANDROID_KEYSTORE: ${{ secrets.LUNE_ANDROID_KEYSTORE }}
+          NSH_KEYSTORE_PASSWORD: ${{ secrets.LUNE_ANDROID_PASSWORD }}
+        run: bash tools/android.sh "$TARGET" > "$RUNNER_TEMP/android.log" 2>&1
+      - if: "!startsWith(matrix.target, 'android')"
+        run: |
+          exec > "$RUNNER_TEMP/package.log" 2>&1
+          if [[ $TARGET == macos ]]; then nsh package --target macos --sign -; else nsh package --target "$TARGET"; fi
+          cp .nsh/out/LUNE-*-*.* release/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: client-${{ matrix.target }}
+          path: |
+            client/release/LUNE-*-linux-x86_64.tar.gz
+            client/release/LUNE-*-macos-aarch64.tar.gz
+            client/release/LUNE-*-windows-x86_64.zip
+            client/release/lune-android.apk
+            client/release/lune-android-tv.apk
+          if-no-files-found: error
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency: lune-client-downloads
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: ca-x/lune
+          ref: ${{ inputs.verify && 'refs/heads/main' || format('refs/tags/{0}', inputs.tag) }}
+          token: ${{ secrets.SRC_READ_TOKEN }}
+          persist-credentials: false
+      - name: Check source revision
+        shell: bash
+        working-directory: .
+        env:
+          EXPECTED: ${{ inputs.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: client-*
+          merge-multiple: true
+          path: client/release
+      - name: Verify the manifest signer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v0.10.1 -R longbridge/nsh -p nsh-linux-x86_64.tar.gz
+          echo '2db39dbf996459f477d34d7ab95e730ec4af1902965fd0b6cb9ea34bc1a18ed6  nsh-linux-x86_64.tar.gz' | sha256sum -c -
+          mkdir cli && tar xzf nsh-linux-x86_64.tar.gz -C cli
+          dirname "$(find "$PWD/cli" -type f -name nsh -print -quit)" >> "$GITHUB_PATH"
+      - name: Sign updates
+        working-directory: client
+        env:
+          TAG: ${{ inputs.tag }}
+          LUNE_BUNDLE_DIR: ${{ runner.temp }}/bundle
+          LUNE_UPDATE_KEY: ${{ secrets.LUNE_UPDATE_KEY }}
+        run: GITHUB_REF_NAME="$TAG" bash tools/distribute.sh > "$RUNNER_TEMP/sign.log" 2>&1
+      - name: Publish verified client assets
+        if: ${{ !inputs.verify }}
+        working-directory: ${{ runner.temp }}/bundle
+        env:
+          TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          files=(LUNE-"${TAG#client-v}"-{linux-x86_64.tar.gz,macos-aarch64.tar.gz,windows-x86_64.zip} lune-{android-tv.apk,android.apk} latest.json{,.sig} tv-latest.json{,.sig})
+          sha256sum "${files[@]}" | cmp - SHA256SUMS
+          gh release create "$TAG" --target "$GITHUB_SHA" --latest=false --title "月白客户端 · LUNE ${TAG#client-v}" \
+            --notes "Signed Android & Android TV APKs. Desktop archives. macOS ad hoc. Source archives contain the website only." SHA256SUMS "${files[@]}"

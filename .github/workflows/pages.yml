@@ -3,58 +3,15 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-  schedule:
-    - cron: '12,42 * * * *'
+  workflow_run:
+    workflows: [Release Lune, LUNE client]
+    types: [completed]
+    branches: [main]
 concurrency: lune-public
 permissions: {}
 jobs:
-  sync:
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    outputs:
-      updated: ${{ steps.sync.outputs.updated || steps.client.outputs.updated }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - id: client
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: bash .github/sync-client.sh
-      - id: sync
-        name: Check the public distribution channel
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          token=$(curl -fsS 'https://ghcr.io/token?service=ghcr.io&scope=repository:ca-x/lune:pull' | jq -er .token)
-          status=$(curl -sS -w '%{http_code}' -o manifest -H "Authorization: Bearer $token" -H 'Accept: application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json' https://ghcr.io/v2/ca-x/lune/manifests/linux-downloads)
-          if [[ "$status" == 404 ]]; then echo 'Waiting for the first automated bundle'; exit 0; fi
-          [[ "$status" == 200 ]]
-          digest=sha256:$(sha256sum manifest | cut -d' ' -f1)
-          current=$(gh release view --json tagName,body)
-          if grep -Fq "$digest" <<< "$current"; then exit 0; fi
-          image="ghcr.io/ca-x/lune@$digest"
-          docker pull "$image"
-          cid=$(docker create "$image" /unused)
-          trap 'docker rm "$cid" >/dev/null' EXIT
-          for file in VERSION SHA256SUMS lune-linux-{amd64,arm64}.tar.gz; do
-            docker cp "$cid:/$file" .
-            [[ -s "$file" && ! -L "$file" ]]
-          done
-          tag=$(cat VERSION)
-          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          previous=$(jq -r .tagName <<< "$current")
-          if [[ "$tag" == "$previous" || $(printf '%s\n%s\n' "$tag" "$previous" | sort -V | tail -1) != "$tag" ]]; then exit 0; fi
-          sha256sum lune-linux-{amd64,arm64}.tar.gz | cmp - SHA256SUMS
-          gh release create "$tag" --target "$GITHUB_SHA" --title "月白 · LUNE $tag" --notes "Linux amd64 / arm64. Docker ghcr.io/ca-x/lune:${tag#v}. Source archives contain the website only. Bundle $digest" SHA256SUMS lune-linux-{amd64,arm64}.tar.gz
-          echo 'updated=true' >> "$GITHUB_OUTPUT"
   deploy:
-    needs: sync
-    if: github.event_name != 'schedule' || needs.sync.outputs.updated == 'true'
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
