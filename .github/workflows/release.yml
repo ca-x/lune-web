@@ -1,4 +1,5 @@
 name: Release Lune
+run-name: "${{ inputs.verify && 'Verify' || 'Publish' }} ${{ inputs.tag }}"
 on:
   workflow_dispatch:
     inputs:
