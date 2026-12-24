@@ -8,7 +8,7 @@
 
 ## 发布
 
-Check LUNE tags 每 15 分钟检查新标签，也可手动运行。GitHub Actions 从指定版本构建 Linux 双架构镜像、Linux 归档和各平台客户端，直接发布到本仓库 Releases。客户端使用 `client-v` 标签，不改变服务端 Latest。发布成功后 Website 自动更新官网和签名更新清单，也可手动运行 Website。网站下载链接只使用公开 Release 的已上传文件。
+在 Actions 中手动运行 Release Lune（`vX.Y.Z`）或 LUNE client（`client-vX.Y.Z`），填写已存在的版本标签。勾选 verify 只构建不发布。没有定时检查或跨仓库触发。GitHub Actions 从指定版本构建 Linux 双架构镜像、Linux 归档和各平台客户端，直接发布到本仓库 Releases。客户端使用 `client-v` 标签，不改变服务端 Latest。发布成功后 Website 自动更新官网和签名更新清单，也可手动运行 Website。网站下载链接只使用公开 Release 的已上传文件。
 
 ## 代码授权与使用范围 · Code licensing
 

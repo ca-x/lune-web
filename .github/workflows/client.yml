@@ -3,17 +3,14 @@ run-name: "${{ inputs.verify && 'Verify' || 'Publish' }} ${{ inputs.tag }}"
 on:
   workflow_dispatch:
     inputs:
-      verify:
-        description: Build private main without releasing
-        type: boolean
-        default: true
       tag:
+        description: Private release tag (client-vX.Y.Z)
         required: true
         type: string
-      sha:
-        description: Expected private commit
-        required: true
-        type: string
+      verify:
+        description: Build this tag without publishing
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -23,10 +20,21 @@ jobs:
   validate:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
+    outputs:
+      sha: ${{ steps.source.outputs.sha }}
     steps:
       - env:
           TAG: ${{ inputs.tag }}
         run: '[[ $TAG =~ ^client-v[0-9]+\.[0-9]+\.[0-9]+$ ]]'
+      - name: Resolve private tag to a commit
+        id: source
+        env:
+          GH_TOKEN: ${{ secrets.SRC_READ_TOKEN }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          sha=$(gh api "repos/ca-x/lune/commits/refs/tags/$TAG" --jq .sha)
+          [[ $sha =~ ^[0-9a-f]{40}$ ]]
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
   build:
     needs: validate
     strategy:
@@ -50,14 +58,14 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: ca-x/lune
-          ref: ${{ inputs.verify && 'refs/heads/main' || format('refs/tags/{0}', inputs.tag) }}
+          ref: refs/tags/${{ inputs.tag }}
           token: ${{ secrets.SRC_READ_TOKEN }}
           persist-credentials: false
       - name: Check source revision
         shell: bash
         working-directory: .
         env:
-          EXPECTED: ${{ inputs.sha }}
+          EXPECTED: ${{ needs.validate.outputs.sha }}
         run: test "$(git rev-parse HEAD)" = "$EXPECTED"
       - uses: dtolnay/rust-toolchain@stable
       - name: Verify CLI and select variant
@@ -116,7 +124,7 @@ jobs:
             client/release/lune-android-tv.apk
           if-no-files-found: error
   publish:
-    needs: build
+    needs: [validate, build]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -125,14 +133,14 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: ca-x/lune
-          ref: ${{ inputs.verify && 'refs/heads/main' || format('refs/tags/{0}', inputs.tag) }}
+          ref: refs/tags/${{ inputs.tag }}
           token: ${{ secrets.SRC_READ_TOKEN }}
           persist-credentials: false
       - name: Check source revision
         shell: bash
         working-directory: .
         env:
-          EXPECTED: ${{ inputs.sha }}
+          EXPECTED: ${{ needs.validate.outputs.sha }}
         run: test "$(git rev-parse HEAD)" = "$EXPECTED"
       - uses: actions/download-artifact@v4
         with:
