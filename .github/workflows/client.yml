@@ -7,6 +7,10 @@ on:
         description: Private release tag (client-vX.Y.Z)
         required: true
         type: string
+      skip_macos:
+        description: Omit macOS when GitHub ARM runners are unavailable
+        type: boolean
+        default: false
       verify:
         description: Build this tag without publishing
         type: boolean
@@ -40,13 +44,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - {target: linux, os: ubuntu-24.04}
-          - {target: windows, os: windows-2025}
-          - {target: macos, os: macos-15}
-          - {target: android, os: ubuntu-24.04}
-          - {target: android-tv, os: ubuntu-24.04}
-    runs-on: ${{ matrix.os }}
+        target: [linux, windows, macos, android, android-tv]
+        exclude:
+          - target: ${{ inputs.skip_macos && 'macos' || 'none' }}
+    runs-on: ${{ matrix.target == 'macos' && 'macos-15' || matrix.target == 'windows' && 'windows-2025' || 'ubuntu-24.04' }}
     defaults:
       run:
         shell: bash
@@ -159,6 +160,7 @@ jobs:
         working-directory: client
         env:
           TAG: ${{ inputs.tag }}
+          SKIP_MACOS: ${{ inputs.skip_macos }}
           LUNE_BUNDLE_DIR: ${{ runner.temp }}/bundle
           LUNE_UPDATE_KEY: ${{ secrets.LUNE_UPDATE_KEY }}
         run: GITHUB_REF_NAME="$TAG" bash tools/distribute.sh > "$RUNNER_TEMP/sign.log" 2>&1
@@ -169,8 +171,16 @@ jobs:
           TAG: ${{ inputs.tag }}
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          SKIP_MACOS: ${{ inputs.skip_macos }}
         run: |
-          files=(LUNE-"${TAG#client-v}"-{linux-x86_64.tar.gz,macos-aarch64.tar.gz,windows-x86_64.zip} lune-{android-tv.apk,android.apk} latest.json{,.sig} tv-latest.json{,.sig})
+          files=(LUNE-"${TAG#client-v}"-linux-x86_64.tar.gz)
+          mac='macOS ad hoc.'
+          if [[ $SKIP_MACOS == true ]]; then
+            mac='macOS omitted: GitHub runner unavailable.'
+          else
+            files+=(LUNE-"${TAG#client-v}"-macos-aarch64.tar.gz)
+          fi
+          files+=(LUNE-"${TAG#client-v}"-windows-x86_64.zip lune-{android-tv.apk,android.apk} latest.json{,.sig} tv-latest.json{,.sig})
           sha256sum "${files[@]}" | cmp - SHA256SUMS
           gh release create "$TAG" --target "$GITHUB_SHA" --latest=false --title "月白客户端 · LUNE ${TAG#client-v}" \
-            --notes "Signed Android & Android TV APKs. Desktop archives. macOS ad hoc. Source archives contain the website only." SHA256SUMS "${files[@]}"
+            --notes "Signed Android & Android TV APKs. Desktop archives. $mac Source archives contain the website only." SHA256SUMS "${files[@]}"
