@@ -22,7 +22,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: build-${{ inputs.tag }}
+  group: recover-${{ inputs.tag }}
   cancel-in-progress: false
 jobs:
   validate:
