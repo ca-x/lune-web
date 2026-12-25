@@ -1,0 +1,25 @@
+name: Recover verified 0.5.20 archives
+on: workflow_dispatch
+permissions: {}
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51769732616
+          pattern: lune-linux-*
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sha256sum lune-linux-{amd64,arm64}.tar.gz > SHA256SUMS
+          gh release create v0.5.20 --verify-tag --latest --title '月白 · LUNE v0.5.20' \
+            --notes 'Linux amd64 / arm64. Docker ghcr.io/ca-x/lune:0.5.20. Source archives contain the website only.' \
+            SHA256SUMS lune-linux-{amd64,arm64}.tar.gz
