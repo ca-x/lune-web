@@ -201,5 +201,5 @@ jobs:
             gh release edit "$TAG" --notes-file notes
             exit 0
           fi
-          gh release create "$TAG" --target "$GITHUB_SHA" --latest=false --title "月白客户端 · LUNE ${TAG#client-v}" \
+          gh release create "$TAG" --target main --latest=false --title "月白客户端 · LUNE ${TAG#client-v}" \
             --notes "Signed Android & Android TV APKs. Desktop archives. $mac Source archives contain the website only." SHA256SUMS "${files[@]}"

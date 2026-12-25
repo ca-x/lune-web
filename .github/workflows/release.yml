@@ -230,6 +230,6 @@ jobs:
             fi
             flags=(--latest="$latest")
           fi
-          gh release create "$RELEASE_TAG" --target "$GITHUB_SHA" "${flags[@]}" \
+          gh release create "$RELEASE_TAG" --target main "${flags[@]}" \
             --title "月白 · LUNE $RELEASE_TAG" --notes "Linux amd64 / arm64. Docker $IMAGE:${RELEASE_TAG#v}. Source archives contain the website only." \
             SHA256SUMS lune-linux-{amd64,arm64}.tar.gz
