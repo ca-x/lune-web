@@ -75,11 +75,11 @@ jobs:
           exec > "$RUNNER_TEMP/prepare.log" 2>&1
           [[ $TAG == client-v$(node -p "require('./nsh.json').version") ]]
           case "$RUNNER_OS" in
-            Linux) file=nsh-linux-x86_64.tar.gz; digest=2db39dbf996459f477d34d7ab95e730ec4af1902965fd0b6cb9ea34bc1a18ed6 ;;
-            macOS) file=nsh-macos-arm64.tar.gz; digest=cc5d47a2b914517ccf87d1077562daf8c4f1849ae2bd5a885290642f1aa50678 ;;
-            Windows) file=nsh-windows-x86_64.zip; digest=85f8fd4be215834b92863a0fe882bab6fd4a35873017730331e6d3f253d0b896 ;;
+            Linux) file=nsh-linux-x86_64.tar.gz; digest=518c8536ce9c4bbcf47b5827af70404027a2bb7d287c05f1537d0dbbdd4dc287 ;;
+            macOS) file=nsh-macos-arm64.tar.gz; digest=0a226c02f5fed9f2259394f8aabd0ffb5bbdbdf226711ea4be429639ca91761c ;;
+            Windows) file=nsh-windows-x86_64.zip; digest=3872f4cb9644823488c3324f5f98fb683cda577813d0f3163d3d110a228822f6 ;;
           esac
-          gh release download v0.10.1 -R longbridge/nsh -p "$file"
+          gh release download v0.11.0 -R longbridge/nsh -p "$file"
           python -c 'import hashlib,sys,shutil;assert hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest()==sys.argv[2];shutil.unpack_archive(sys.argv[1],"cli")' "$file" "$digest"
           python -c 'from pathlib import Path;print(next(p for p in Path("cli").rglob("*") if p.is_file() and p.name in ("nsh","nsh.exe")).resolve().parent)' >> "$GITHUB_PATH"
           if [[ $TARGET == android-tv ]]; then
@@ -151,8 +151,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download v0.10.1 -R longbridge/nsh -p nsh-linux-x86_64.tar.gz
-          echo '2db39dbf996459f477d34d7ab95e730ec4af1902965fd0b6cb9ea34bc1a18ed6  nsh-linux-x86_64.tar.gz' | sha256sum -c -
+          gh release download v0.11.0 -R longbridge/nsh -p nsh-linux-x86_64.tar.gz
+          echo '518c8536ce9c4bbcf47b5827af70404027a2bb7d287c05f1537d0dbbdd4dc287  nsh-linux-x86_64.tar.gz' | sha256sum -c -
           mkdir cli && tar xzf nsh-linux-x86_64.tar.gz -C cli
           dirname "$(find "$PWD/cli" -type f -name nsh -print -quit)" >> "$GITHUB_PATH"
       - name: Sign updates
