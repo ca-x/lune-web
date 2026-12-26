@@ -14,7 +14,7 @@ const downloads=['lune-linux-amd64.tar.gz','lune-linux-arm64.tar.gz','SHA256SUMS
  return url
 })
 const image=`ghcr.io/ca-x/lune:${tag.slice(1)}`
-const nav={preview:t('界面','Preview'),features:t('功能','Features'),plans:t('版本','Editions'),deploy:t('部署','Setup'),download:t('服务端','Server'),clients:t('客户端','Clients')}
+const nav={preview:t('界面','Preview'),features:t('功能','Features'),plans:t('版本','Editions'),deploy:t('部署','Setup'),download:t('服务端','Server'),clients:t('客户端','Clients'),plugins:t('插件','Plugins')}
 const client=process.env.CLIENT_TAG
 if(client&&!/^client-v\d+\.\d+\.\d+$/.test(client))throw Error('Invalid client tag')
 const assets=process.env.CLIENT_ASSETS && new Set(JSON.parse(process.env.CLIENT_ASSETS))
@@ -110,8 +110,31 @@ const notes=[
 <article><h3>{t('电视遥控器','TV remote')}</h3><p>{t('方向键移动焦点，确认键选择，返回键逐层退出。聚焦视频后确认键播放或暂停，左右键跳转 10 秒。','Move with the D-pad, select with OK and go back one level with Back. With the video focused, OK toggles playback and left or right skips 10 seconds.')}</p></article>
 <article><h3>{t('安装与更新','Install and update')}</h3><p>{t('桌面版解压后运行 LUNE。客户端启动时检查签名更新，也可在连接页手动检查。安卓需确认安装。Linux 需安装 GStreamer 对应解码器，H.264 播放失败时可尝试 OpenH264。','Extract and open LUNE on desktop. The app checks signed updates on launch or from the connection screen. Confirm installation on Android. Install GStreamer codecs on Linux. Try OpenH264 if H.264 playback fails.')}</p></article>
 </div>{client&&<p><a href={`${repo}/releases/tag/${client}`}>{t('版本与校验文件','Release and checksums')} ↗</a></p>}</section>
+<section id="plugins" aria-labelledby="plugins-title">
+  <small>06 / {nav.plugins}</small>
+  <h2 id="plugins-title">{t('为月白开发插件','Build a LUNE plugin')}</h2>
+  <p>{t('从一份每周片单开始。插件只提供片名和年份，月白负责查找用户有权访问的片源。开发指南包含可编译的 Rust 示例、双语清单和发布检查表。','Start with a weekly film list. Supply titles and years; LUNE searches the sources each viewer can use. The guide includes a working Rust example, bilingual metadata and release checks.')}</p>
+  <div class="plugin-links">
+    <a href={repo+'/blob/main/public/skills/lune-plugin-development/SKILL.md'}>{t('阅读插件规范与示例','Read the spec and example (Chinese)')} ↗</a>
+    <a href={base+'skills/lune-plugin-development/SKILL.md'} download="SKILL.md">{t('下载开发 Skill','Download developer skill')} ↓</a>
+    <a href="https://github.com/ca-x/lune-plugins-releases/releases">{t('官方插件包','Signed plugins')} ↗</a>
+  </div>
+  <div class="entries">
+    <article><h3>{t('选择一种能力','Choose one capability')}</h3>
+      <p>{t('片单用 lists，视频源用 source，播放列表处理用 hls。使用反向域名作为插件 ID，提供中英文名称、用途和启用说明。','Choose lists for collections, source for video sources or hls for playlist processing. Use a reverse-domain ID and supply a name, purpose and first steps in Chinese and English.')}</p></article>
+    <article><h3>{t('为不同设备设计','Design for each device')}</h3>
+      <p>{t('Web 使用隔离的设置页。服务端 0.5.24 起，原生端可通过 /api/plugins/client 读取开关、授权和可用操作，不执行网页脚本。0.3.6 客户端仍需在 Web 管理插件。','Web settings run in a sandboxed page. From server 0.5.24, native integrations can read toggles, access and actions via /api/plugins/client without executing HTML. Client 0.3.6 still uses the web for management.')}</p></article>
+    <article><h3>{t('验证与发布','Verify and publish')}</h3>
+      <p>{t('目录 API 2，原生 ABI 2。为 Linux x86_64 和 ARM64 构建并测试。原生库在服务端进程内运行，必须通过受信任的签发流程，不能直接上架未签名包。','Catalog API 2, native ABI 2. Build and test for Linux x86_64 and ARM64. Libraries run in the server process. Publishing requires trusted signing; unsigned packages cannot be installed.')}</p></article>
+    <article><h3>{t('使用开发 Skill','Use the developer skill')}</h3>
+      <p>{t('将下载的文件放入项目的','Save the downloaded file in your project at ')} <code>.agents/skills/lune-plugin-development/SKILL.md</code>{t('。让编程助手按规范生成片单插件，先验证 ABI 和错误输入，再申请签发。','. Ask your coding assistant to create a lists plugin. Check the ABI and invalid inputs before requesting signing.')}</p></article>
+  </div>
+  <details><summary>{t('安装插件后，哪些功能需要授权？','Which features require an entitlement?')}</summary>
+    <p>{t('豆瓣和 Bangumi 镜像源内置并默认启用。小雅影库需站长从市场安装，基础浏览和播放免费，索引和本地搜索需要小雅增强（4001）。HLS 去广告、家长控制和小果视频源使用专业插件授权（2001），不包含小雅增强。','Douban and Bangumi mirrors are built in and on by default. An owner installs Xiaoya from the market. Browsing and playback are free; indexing and local search require Xiaoya Plus (4001). Professional plugins (2001) cover HLS ad filtering, parental controls and Xiaoguo sources, not Xiaoya Plus.')}</p>
+  </details>
+</section>
 <section id="license" aria-labelledby="license-title">
-  <small>06 / {t('许可','Licensing')}</small>
+  <small>07 / {t('许可','Licensing')}</small>
   <h2 id="license-title">{t('代码授权与使用范围','Code licensing and permitted uses')}</h2>
   <div class="entries">
     <article>

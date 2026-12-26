@@ -597,3 +597,30 @@ footer p {
 footer div {
   flex-wrap: wrap;
 }
+
+#plugins { overflow-wrap: anywhere; }
+.plugin-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 28px;
+  margin: 22px 0 32px;
+}
+.plugin-links a {
+  color: var(--accent);
+  font-weight: 700;
+  padding: 6px 0;
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+#plugins details { margin-top: 28px; border-top: 1px solid var(--line); padding-top: 18px; }
+#plugins summary { font-weight: 750; }
+#plugins code { font-size: .9em; color: var(--ink); }
+@media (min-width: 821px) and (max-width: 1030px) {
+  nav { gap: 13px; }
+}
+@media (max-width: 480px) {
+  nav { display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: center; }
+  nav a { padding: 5px 1px; }
+  html[lang="en"] nav a { min-width: 21%; text-align: center; }
+  .plugin-links { flex-direction: column; align-items: start; }
+}
