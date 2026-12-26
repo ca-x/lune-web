@@ -11,6 +11,8 @@ skill = Path(__file__).resolve().parents[1] / 'public/skills/lune-plugin-develop
 text = skill.read_text(encoding='utf-8')
 assert f'name: {skill.parent.name}\ndescription: Use when ' in text
 blocks = dict(re.findall(r'^```(\w+)\n(.*?)^```$', text, re.S | re.M))
+assert blocks.get('html', '').startswith('<!-- lune:account-menu:settings:v1 -->\n'), 'Missing account menu declaration'
+assert '在账户菜单中显示' in text and '默认隐藏' in text
 entry = json.loads(blocks['json'])
 assert entry['id'] == entry['package'] == 'org.example.weekly'
 assert entry['capability'] == 'lists' and entry['license'] == 'free'

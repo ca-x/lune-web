@@ -1,9 +1,9 @@
 ---
 name: lune-plugin-development
-description: Use when a developer builds, reviews or troubleshoots a 月白 LUNE plugin, signed plugins.json catalog, Rust cdylib ABI 2, lune-lists/v1 feed, sandbox settings page, or desktop, mobile and TV plugin integration.
+description: Use when a developer builds, reviews or troubleshoots a 月白 LUNE plugin, signed plugins.json catalog, Rust cdylib ABI 2, lune-lists/v1 feed, sandbox settings page, Web account menu shortcut, or desktop, mobile and TV plugin integration.
 ---
 
-# 月白插件开发 · LUNE 0.5.24
+# 月白插件开发 · LUNE 0.5.25
 
 **插件声明能力和内容，宿主控制身份、授权与操作入口。** 先区分服务端原生模块、Web 设置页和客户端视图。客户端不下载安装 `.so`，也不解析插件 HTML。
 
@@ -92,6 +92,18 @@ pub unsafe extern "C" fn plugin_free(ptr: *mut c_char) {
 - Web 在无同源权限的 iframe 运行，脚本和样式内联，图片用 data URI。`lune.lang` 取 zh/en。先 `await lune.call('settings.read')`，再 `await lune.call('settings.write',{revision,values:{...values, enabled:true}})`；整体替换，有冲突保留草稿重读。不要存密钥或直接 fetch。测试窄屏、键盘、暗色、双语、两账号与并发保存。
 - 登录后 GET `/api/plugins/client?expectedUser=账号`，读取 `schema` 和 `plugins[]`。`preferred` 与有效开关 `enabled` 分离。`toggle` 通过 PUT `/api/plugins?expectedUser=账号` 发送 `{id,enabled}`；`chooseMirror` 只保存设备线路；`webSettings` 引导在同站点 Web 配置。只认宿主允许的路径，不传会话。TV 支持方向键和返回。未知动作忽略，旧服务端没有接口则隐藏入口。0.3.6 客户端未提供管理页。
 - `license` 仅 `free` 或 `professional`。宿主实时校验 `access.allowed` 和角色，插件不能自授 slot。专业插件为 2001，小雅基础免费，增强 4001 独立。安装和使用不是一个权限。
+
+## 可选：在 Web 账户菜单中打开设置
+
+需要快捷方式时，在签名条目 `page` 对应的 `index.html` **第一个字节**开始写以下声明，后接原设置页。不要在前面放 BOM、空格或 doctype；检查打包工具没有删除注释。
+
+```html
+<!-- lune:account-menu:settings:v1 -->
+```
+
+Web 0.5.25 起，用户可在「插件」中勾选「在账户菜单中显示」。新入口默认隐藏，只出现在头像菜单，不往首页或工具栏插按钮。宿主决定设置目标；第三方插件点开后展开自己的沙箱设置页，不接受自定义 URL。旧宿主忽略注释，不能依赖菜单作为唯一入口。改声明也要升版签名。
+
+验收：启用插件后勾选，刷新并从头像菜单进入，确认只有一个入口且能打开本插件；禁用后入口消失。切换账号不继承偏好，隐藏快捷方式不应改变插件启用状态。未知声明版本不应创建入口。
 
 ## 发布检查与常见错误
 

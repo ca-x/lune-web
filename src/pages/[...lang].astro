@@ -129,6 +129,9 @@ const notes=[
     <article><h3>{t('使用开发 Skill','Use the developer skill')}</h3>
       <p>{t('将下载的文件放入项目的','Save the downloaded file in your project at ')} <code>.agents/skills/lune-plugin-development/SKILL.md</code>{t('。让编程助手按规范生成片单插件，先验证 ABI 和错误输入，再申请签发。','. Ask your coding assistant to create a lists plugin. Check the ABI and invalid inputs before requesting signing.')}</p></article>
   </div>
+  <details><summary>{t('怎样把插件设置放进头像菜单？','How do I add a plugin shortcut to my account menu?')}</summary>
+    <p>{t('服务端 0.5.25 起，在「插件」中找到支持快捷方式的插件，勾选「在账户菜单中显示」。镜像源默认隐藏，可在「插件 → 镜像源」中打开入口。隐藏入口不会关闭加速，也不会改变其他账号的菜单。','From server 0.5.25, open Plugins and select “Show in account menu” for a supported plugin. The mirror shortcut is hidden by default. Enable it under Plugins → Mirror routes. Hiding it does not turn off acceleration or change another account’s menu.')}</p>
+  </details>
   <details><summary>{t('安装插件后，哪些功能需要授权？','Which features require an entitlement?')}</summary>
     <p>{t('豆瓣和 Bangumi 镜像源内置并默认启用。小雅影库需站长从市场安装，基础浏览和播放免费，索引和本地搜索需要小雅增强（4001）。HLS 去广告、家长控制和小果视频源使用专业插件授权（2001），不包含小雅增强。','Douban and Bangumi mirrors are built in and on by default. An owner installs Xiaoya from the market. Browsing and playback are free; indexing and local search require Xiaoya Plus (4001). Professional plugins (2001) cover HLS ad filtering, parental controls and Xiaoguo sources, not Xiaoya Plus.')}</p>
   </details>
