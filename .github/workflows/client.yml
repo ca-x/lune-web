@@ -116,12 +116,21 @@ jobs:
           exec > "$RUNNER_TEMP/package.log" 2>&1
           if [[ $TARGET == macos ]]; then nsh package --target macos --sign -; else nsh package --target "$TARGET"; fi
           cp .nsh/out/LUNE-*-*.* release/
+      - name: Build and smoke-test Windows installer
+        if: matrix.target == 'windows'
+        shell: pwsh
+        run: ./tools/windows.ps1
+      - name: Build and verify macOS disk image
+        if: matrix.target == 'macos'
+        run: bash tools/macos-dmg.sh
       - uses: actions/upload-artifact@v4
         with:
           name: client-${{ matrix.target }}
           path: |
             client/release/LUNE-*-linux-x86_64.tar.gz
             client/release/LUNE-*-macos-aarch64.tar.gz
+            client/release/LUNE-*-macos-aarch64.dmg
+            client/release/LUNE-*-windows-x86_64-Setup.exe
             client/release/LUNE-*-windows-x86_64.zip
             client/release/lune-android.apk
             client/release/lune-android-tv.apk
@@ -158,9 +167,9 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ inputs.tag }}
         run: |
-          files=(LUNE-"${TAG#client-v}"-linux-x86_64.tar.gz LUNE-"${TAG#client-v}"-windows-x86_64.zip lune-{android-tv.apk,android.apk})
+          files=(LUNE-"${TAG#client-v}"-linux-x86_64.tar.gz LUNE-"${TAG#client-v}"-windows-x86_64-Setup.exe LUNE-"${TAG#client-v}"-windows-x86_64.zip lune-{android-tv.apk,android.apk})
           for file in "${files[@]}" SHA256SUMS; do gh release download "$TAG" -p "$file"; done
-          sha256sum "${files[@]}" | cmp - <(head -4 SHA256SUMS)
+          sha256sum "${files[@]}" | cmp - <(head -5 SHA256SUMS)
       - name: Verify the manifest signer
         env:
           GH_TOKEN: ${{ github.token }}
@@ -187,19 +196,19 @@ jobs:
           SKIP_MACOS: ${{ inputs.skip_macos && !inputs.add_macos }}
         run: |
           files=(LUNE-"${TAG#client-v}"-linux-x86_64.tar.gz)
-          mac='macOS ad hoc.'
+          mac='macOS Apple Silicon DMG + archive (ad hoc, not notarized).'
           if [[ $SKIP_MACOS == true ]]; then
             mac='macOS omitted: GitHub runner unavailable.'
           else
-            files+=(LUNE-"${TAG#client-v}"-macos-aarch64.tar.gz)
+            files+=(LUNE-"${TAG#client-v}"-macos-aarch64.{dmg,tar.gz})
           fi
-          files+=(LUNE-"${TAG#client-v}"-windows-x86_64.zip lune-{android-tv.apk,android.apk} latest.json{,.sig} tv-latest.json{,.sig})
+          files+=(LUNE-"${TAG#client-v}"-windows-x86_64-Setup.exe LUNE-"${TAG#client-v}"-windows-x86_64.zip lune-{android-tv.apk,android.apk} latest.json{,.sig} tv-latest.json{,.sig})
           sha256sum "${files[@]}" | cmp - SHA256SUMS
           if [[ ${{ inputs.add_macos }} == true ]]; then
-            gh release upload "$TAG" "${files[1]}" latest.json.sig latest.json tv-latest.json.sig tv-latest.json SHA256SUMS --clobber
+            gh release upload "$TAG" "${files[1]}" "${files[2]}" latest.json.sig latest.json tv-latest.json.sig tv-latest.json SHA256SUMS --clobber
             gh release view "$TAG" --json body -q .body | sed 's/macOS omitted: GitHub runner unavailable[.]/macOS Apple Silicon (ad hoc)./' > notes
             gh release edit "$TAG" --notes-file notes
             exit 0
           fi
           gh release create "$TAG" --target main --latest=false --title "月白客户端 · LUNE ${TAG#client-v}" \
-            --notes "Signed Android & Android TV APKs. Desktop archives. $mac Source archives contain the website only." SHA256SUMS "${files[@]}"
+            --notes "Signed Android & Android TV APKs. Windows Setup.exe (unsigned) + portable ZIP. Linux archive. $mac Source archives contain the website only." SHA256SUMS "${files[@]}"

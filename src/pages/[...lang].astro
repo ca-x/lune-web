@@ -22,8 +22,10 @@ const prefix=`LUNE-${client?.slice(8)}-`
 const platforms=[
  ['Android',t('手机与平板 · 正式签名 APK','Phone & tablet · Signed APK'),'lune-android.apk'],
  ['Android TV',t('电视与机顶盒 · 正式签名 APK','TV & set-top box · Signed APK'),'lune-android-tv.apk'],
- ['Windows','x64 · ZIP',prefix+'windows-x86_64.zip'],
- ['macOS',t('Apple 芯片 · 未公证','Apple silicon · Not notarized'),prefix+'macos-aarch64.tar.gz'],
+ ['Windows',t('x64 · EXE 安装包（未签名）','x64 · EXE installer (unsigned)'),prefix+'windows-x86_64-Setup.exe'],
+ ['Windows',t('x64 · ZIP 便携版','x64 · Portable ZIP'),prefix+'windows-x86_64.zip'],
+ ['macOS',t('Apple 芯片 · DMG（未公证）','Apple silicon · DMG (not notarized)'),prefix+'macos-aarch64.dmg'],
+ ['macOS',t('Apple 芯片 · TAR.GZ（未公证）','Apple silicon · TAR.GZ (not notarized)'),prefix+'macos-aarch64.tar.gz'],
  ['Linux','x64 · GTK 4 + WebKitGTK 6.0',prefix+'linux-x86_64.tar.gz']].filter(([, ,file])=>!assets || assets.has(file))
 const title=t('月白 LUNE · 自托管家庭影视中心','LUNE · Self-hosted home cinema')
 const intro=t('用月白把 NAS、Emby、影视订阅和直播频道放在一起。电脑上没看完的那一集，拿起手机就能接着看。','Bring your NAS, Emby, video feeds and live TV together. Start an episode on your laptop and pick up on your phone.')
