@@ -23,6 +23,7 @@ jobs:
     outputs:
       sha: ${{ steps.source.outputs.sha }}
       publish: ${{ steps.release-gate.outputs.publish }}
+      version: ${{ steps.release-gate.outputs.version }}
     steps:
       - name: Check the release tag before uploading images
         id: release-gate
@@ -35,6 +36,7 @@ jobs:
           pattern="^v${number}\.${number}\.${number}(-${pre}(\.${pre})*)?$"
           [[ "$TAG" =~ $pattern ]]
           [[ ${#TAG} -le 128 ]]
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
           # GraphQL variables are expanded by the API server.
           # shellcheck disable=SC2016
           existing=$(gh api graphql -f owner="$GITHUB_REPOSITORY_OWNER" -f repo="${GITHUB_REPOSITORY#*/}" -f tag="$TAG" \
@@ -233,3 +235,14 @@ jobs:
           gh release create "$RELEASE_TAG" --target main "${flags[@]}" \
             --title "月白 · LUNE $RELEASE_TAG" --notes "Linux amd64 / arm64. Docker $IMAGE:${RELEASE_TAG#v}. Source archives contain the website only." \
             SHA256SUMS lune-linux-{amd64,arm64}.tar.gz
+  cnb:
+    needs: [prepare, release]
+    if: ${{ !contains(inputs.tag, '-') }}
+    permissions:
+      contents: read
+      actions: write
+    uses: ./.github/workflows/cnb.yml
+    with:
+      version: ${{ needs.prepare.outputs.version }}
+    secrets:
+      CNB_TOKEN: ${{ secrets.CNB_TOKEN }}

@@ -41,6 +41,16 @@ jobs:
           release=$(gh release view --json tagName,assets)
           echo "LUNE_TAG=$(jq -r .tagName <<< "$release")" >> "$GITHUB_ENV"
           echo "RELEASE_URLS=$(jq -c '[.assets[]|select(.size > 0 and .state == "uploaded")|.url]' <<< "$release")" >> "$GITHUB_ENV"
+      - name: Offer the domestic mirror only after anonymous verification
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          version=${LUNE_TAG#v}
+          if timeout 140 bash .github/ci/cnb.sh verify "$version"; then
+            echo "CNB_VERIFIED_VERSION=$version" >> "$GITHUB_ENV"
+          else
+            echo '::notice::CNB is not verified for this version; keep the GHCR instructions only.'
+          fi
       - run: npm ci && npm run build
       - if: env.CLIENT_TAG != ''
         env:

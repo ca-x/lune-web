@@ -2,6 +2,7 @@
 import '@fontsource-variable/manrope/index.css'
 import '../style.css'
 import { features } from '../features'
+import { cnBImage } from '../cnb.mjs'
 export function getStaticPaths(){return [undefined,'en'].map(lang=>({params:{lang}}))}
 const en=Astro.params.lang==='en',t=(zh:string,us:string)=>en?us:zh
 const base=import.meta.env.BASE_URL, repo='https://github.com/ca-x/lune-web'
@@ -13,7 +14,9 @@ const downloads=['lune-linux-amd64.tar.gz','lune-linux-arm64.tar.gz','SHA256SUMS
  if(urls&&!urls.has(url))throw Error(`Missing release asset ${file}`)
  return url
 })
-const image=`ghcr.io/ca-x/lune:${tag.slice(1)}`
+const version=tag.slice(1)
+const image=`ghcr.io/ca-x/lune:${version}`
+const mirror=cnBImage(version)
 const nav={preview:t('界面','Preview'),features:t('功能','Features'),plans:t('版本','Editions'),deploy:t('部署','Setup'),download:t('服务端','Server'),clients:t('客户端','Clients'),plugins:t('插件','Plugins')}
 const client=process.env.CLIENT_TAG
 if(client&&!/^client-v\d+\.\d+\.\d+$/.test(client))throw Error('Invalid client tag')
@@ -96,8 +99,22 @@ const notes=[
 <p>{t('站长不占账号名额。在「站点管理 → 关于 → 授权设置」查看价格、使用折扣码、购买或续期。可导入离线授权。在线授权绑定一个实例，迁移需邮箱验证，离线宽限最长 7 天且不超过购买期限。','The owner is excluded from limits. See Site management → About → License settings for pricing, coupons, purchase, renewal and offline import. Online licenses bind to one instance. Transfers require email verification. Offline access lasts up to seven days within the paid term.')} <a href="#license">{t('查看代码授权范围','Review code licensing')}</a></p></section>
 <section id="deploy"><small>03 / {nav.deploy}</small><h2>{t('在自己的服务器上运行','Run LUNE on your server')}</h2>
 <p>{t('在新的空目录执行以下命令，需要 OpenSSL。Docker 镜像支持 Linux amd64 和 arm64。使用二进制时默认监听所有网卡，请先配置防火墙。','Run in an empty directory with OpenSSL installed. Docker supports Linux amd64 and arm64. The native binary listens on all interfaces by default. Configure a firewall first.')}</p>
-<div class="terminal"><div class="switch">{snippets.map(([label],i)=><button aria-pressed={i===0} data-tab={i}>{label}</button>)}<button id="copy" data-done={t('已复制','Copied')}>{t('复制','Copy')}</button></div>
-{snippets.map(([,code],i)=><pre hidden={i!==0} tabindex="0"><code>{code}</code></pre>)}</div>
+<div class="terminal">
+  <div class="switch">
+    {snippets.map(([label],i)=><button type="button" aria-pressed={i===0} data-tab={i}>{label}</button>)}
+    <div class="copy-tools">
+      <span role="status"></span>
+      <button type="button" id="copy" command="--copy" commandfor="command-0">{t('复制','Copy')}</button>
+    </div>
+  </div>
+  {mirror && (
+    <div class="registries" role="group" aria-label={t('镜像源','Image registry')}>
+      <label><input type="radio" name="registry" value={image} checked /> GHCR</label>
+      <label><input type="radio" name="registry" value={mirror} /> {t('国内镜像 CNB','CNB (China mirror)')}</label>
+    </div>
+  )}
+  {snippets.map(([label,code],i)=><pre hidden={i!==0} role="region" aria-label={label}><code id={`command-${i}`}>{code}</code></pre>)}
+</div>
 <div class="entries">{notes.map(([heading,desc])=><article><h3>{heading}</h3><p>{desc}</p></article>)}</div></section>
 <section id="download"><small>04 / {nav.download}</small><h2>{t('下载月白','Download LUNE')} <em>{tag}</em></h2>
 <div class="downloads">{downloads.map((href,i)=><a href={href}><span>{['Linux · amd64','Linux · arm64','SHA256SUMS'][i]}<small>{href.split('/').pop()}</small></span>↓</a>)}</div><p>{t('解压后运行 ./lune。切换本地备用音轨需安装 FFmpeg 和 FFprobe。','Extract and run ./lune. Alternate local audio tracks require FFmpeg and FFprobe.')} <a href={repo+'/releases'}>{t('所有版本','All releases')} ↗</a> · <a href="https://github.com/lazycat-contrib/lune-lzcapp">{t('懒猫微服','LazyCat')} ↗</a></p></section>
@@ -168,8 +185,47 @@ const theme=document.querySelector<HTMLSelectElement>('#theme')!;theme.value=doc
 const lang=document.querySelector<HTMLAnchorElement>('#lang')!;lang.onclick=()=>lang.hash=location.hash
 const dialog=document.querySelector('dialog')!,large=document.querySelector<HTMLImageElement>('#large')!,shots=document.querySelectorAll<HTMLImageElement>('[data-shot] img');
 document.querySelectorAll<HTMLButtonElement>('[data-shot],[data-zoom]').forEach((b,i)=>b.onclick=()=>{const img=shots[i%2];large.src=img.src;large.alt=img.alt;dialog.showModal()});dialog.onclick=()=>dialog.close()
-const tabs=document.querySelectorAll<HTMLButtonElement>('[data-tab]'),blocks=document.querySelectorAll('pre'),copy=document.querySelector<HTMLButtonElement>('#copy')!,original=copy.textContent;let timer:number;
-tabs.forEach((b,i)=>b.onclick=()=>{tabs.forEach((t,j)=>{t.setAttribute('aria-pressed',String(i===j));blocks[j].hidden=i!==j});copy.textContent=original});
-copy.onclick=async()=>{const el=document.querySelector('pre:not([hidden])')!;try{await navigator.clipboard.writeText(el.textContent!);copy.textContent=copy.dataset.done!;clearTimeout(timer);timer=window.setTimeout(()=>copy.textContent=original,1800)}catch{const r=document.createRange();r.selectNodeContents(el);window.getSelection()?.removeAllRanges();window.getSelection()?.addRange(r)}}
+const tabs=document.querySelectorAll<HTMLButtonElement>('[data-tab]')
+const blocks=document.querySelectorAll<HTMLElement>('.terminal pre')
+const copy=document.querySelector<HTMLButtonElement>('#copy')!
+const feedback=document.querySelector('.terminal [role=status]')!
+const sources=document.querySelector<HTMLElement>('.registries')
+const radios=document.querySelectorAll<HTMLInputElement>('input[name="registry"]')
+const commands=Array.from(blocks,block=>block.querySelector('code')!)
+const originals=commands.map(code=>code.textContent!)
+let active=commands[0]
+for(const radio of radios){
+  const select=()=>{
+    commands.forEach((code,i)=>code.textContent=originals[i].replace(radios[0].value,radio.value))
+    feedback.textContent=''
+  }
+  radio.addEventListener('change',select)
+  if(radio.checked)select()
+}
+tabs.forEach((button,i)=>button.addEventListener('click',()=>{
+  tabs.forEach((tab,j)=>{tab.setAttribute('aria-pressed',String(i===j));blocks[j].hidden=i!==j})
+  active=commands[i]
+  copy.setAttribute('commandfor',active.id)
+  if(sources)sources.hidden=!originals[i].includes(radios[0].value)
+  feedback.textContent=''
+}))
+let timer:number
+async function copyCommand(){
+  const text=active.textContent!
+  const english=document.documentElement.lang==='en'
+  try{
+    await navigator.clipboard.writeText(text)
+    if(active.textContent!==text)return
+    feedback.textContent=english?'Copied':'已复制'
+  }catch{
+    if(active.textContent!==text)return
+    window.getSelection()?.selectAllChildren(active)
+    feedback.textContent=english?'Copy manually':'请手动复制'
+  }
+  clearTimeout(timer)
+  timer=window.setTimeout(()=>feedback.textContent='',2200)
+}
+if('CommandEvent' in window)commands.forEach(code=>code.addEventListener('command',copyCommand))
+else copy.addEventListener('click',copyCommand)
 </script>
 </body></html>

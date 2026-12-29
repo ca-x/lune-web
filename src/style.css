@@ -414,27 +414,57 @@ footer p a {
   overflow: hidden;
 }
 .switch {
+  flex-wrap: wrap;
   padding: 9px 22px;
-  gap: 24px;
+  gap: 0 20px;
   border-bottom: 1px solid #ffffff21;
   font-size: 14px;
   font-weight: 650;
 }
 .switch button {
   color: #cdc2b9;
+  min-height: 44px;
 }
 .switch button:hover,
 .switch [aria-pressed="true"] {
   color: #ffb486;
 }
+.copy-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-inline-size: 12em;
+  justify-content: flex-end;
+  margin-inline-start: auto;
+}
+.registries:not([hidden]),
+.registries label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.registries:not([hidden]) {
+  flex-wrap: wrap;
+  gap: 0 20px;
+  padding: 8px 22px 0;
+  font-size: 14px;
+  accent-color: #ffb486;
+}
+.registries label {
+  cursor: pointer;
+  min-height: 44px;
+}
+.terminal :focus-visible {
+  outline-color: #ffb486;
+}
 #copy {
-  margin-left: auto;
   border-radius: 9px;
   background: #ffffff12;
   padding: 0 15px;
 }
 pre {
-  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   padding: 22px 26px;
   font:
     14px/1.65 ui-monospace,
@@ -528,9 +558,12 @@ footer p {
     grid-template-columns: 1fr;
   }
   .switch {
-    gap: 12px;
+    gap: 0 12px;
     padding-inline: 12px;
-    font-size: 12px;
+    font-size: 14px;
+  }
+  .registries:not([hidden]) {
+    padding-inline: 16px;
   }
   #copy {
     padding-inline: 9px;

@@ -19,3 +19,9 @@
 - 本仓库的自有官网代码未授予通用开源许可。GitHub 自动生成的 Source code 归档只包含官网代码。复用或商业授权请联系 [fnme@duck.com](mailto:fnme@duck.com)。
 
 GitHub’s Source code archives contain the website only. No general open-source license has been granted for the original website code. The [LUNE Software License Terms](public/license.txt) apply to LUNE from v0.3.14. Earlier grants and separate component licenses remain in effect. Contact [fnme@duck.com](mailto:fnme@duck.com) about reuse or commercial licensing.
+
+## 国内镜像发布
+
+- 稳定版以 `ghcr.io/ca-x/lune:X.Y.Z` 为准。发布完成后将同一摘要的完整镜像（linux/amd64 linux/arm64）同步至 `docker.cnb.cool/dot-me/ca-x/lune:X.Y.Z`，不修改 `latest`。同版摘要冲突或权限错误直接停止。
+- 在 GitHub 组织允许本仓库读取 Actions secret `CNB_TOKEN`，仅授予指定 CNB 仓库镜像读写权限，并允许公开匿名拉取。同步不依赖私有源码凭据。上传后先匿名核对摘要、架构并实际拉取，再刷新 Pages；官网构建还会重新核对，不通过则隐藏国内地址。
+- 失败时无需重发二进制，在 main 上重新运行 `gh workflow run cnb.yml -R ca-x/lune-web --ref main -f version=0.5.28`（替换为已发布的目标版本）。本地匿名检查：`bash .github/ci/cnb.sh verify 0.5.28`。仅在 Linux amd64 使用已固定校验值的 regctl。
