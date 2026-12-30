@@ -153,7 +153,9 @@ jobs:
           docker cp "$container:/usr/local/bin/lune" ./lune
           docker cp "$container:/usr/local/bin/lune-qbittorrent" ./lune-qbittorrent
           docker cp "$container:/usr/share/lune/qbittorrent-source" ./qbittorrent-source
-          tar -czf "lune-linux-$ARCH.tar.gz" lune lune-qbittorrent qbittorrent-source LICENSE LICENSE-APACHE-2.0
+          docker cp "$container:/usr/local/bin/neko-tinyasr" ./neko-tinyasr
+          docker cp "$container:/usr/share/lune/tinyasr-source" ./tinyasr-source
+          tar -czf "lune-linux-$ARCH.tar.gz" lune lune-qbittorrent qbittorrent-source neko-tinyasr tinyasr-source LICENSE LICENSE-APACHE-2.0
       - uses: actions/upload-artifact@v4
         if: ${{ !inputs.verify }}
         with:
