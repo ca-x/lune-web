@@ -1,0 +1,120 @@
+{
+  "title": {
+    "zh": "月白：去片库里找那一幕极光",
+    "en": "LUNE: Find the film with the aurora"
+  },
+  "duration": 147.583,
+  "chapters": [
+    {
+      "start": 0,
+      "name": {
+        "zh": "周末选片",
+        "en": "Film night"
+      },
+      "lines": [
+        {"start": 2.5, "zh": "今晚，想和家人看一部拍到极光的短片。", "en": "Tonight we want a short film about the northern lights."},
+        {"start": 6.417, "zh": "翻翻海报，记得是《海岸手记》里的故事。", "en": "The posters look familiar. It was part of Coastal Notes."}
+      ]
+    },
+    {
+      "start": 10.208,
+      "name": {
+        "zh": "启用片单插件",
+        "en": "Watchlist plugin"
+      },
+      "lines": [
+        {"start": 10.208, "zh": "上回存过一张家庭片单。先打开账户菜单。", "en": "We saved a family watchlist. Open the account menu."},
+        {"start": 14.0, "zh": "在「播放与扩展」下，点「插件」。", "en": "Choose Plugins under Playback and extensions."},
+        {"start": 17.208, "zh": "开启「小果视频源」。需站长先获专业插件授权并安装。", "en": "Turn on Xiaoguo, installed by an admin with a Pro license."},
+        {"start": 22.292, "zh": "开关亮了，回片库看看之前导入的片单。", "en": "It’s on. Go back to the library for our imported list."},
+        {"start": 26.083, "zh": "海报墙上方多了「周末家庭影院」片单。", "en": "Our family watchlist now sits above the poster wall."}
+      ]
+    },
+    {
+      "start": 30.0,
+      "name": {
+        "zh": "搜索与筛选",
+        "en": "Search and filter"
+      },
+      "lines": [
+        {"start": 30.0, "zh": "点片单里的《海岸手记》，直接按片名搜。", "en": "Select Coastal Notes to search by title."},
+        {"start": 33.708, "zh": "家庭片库里有五篇，按年份筛一下。", "en": "Five matches from our connected home library. Filter by year."},
+        {"start": 37.917, "zh": "2026 年有三篇。封面上有极光的是《北境篇》。", "en": "Three in 2026. Look for the aurora on Northern Shores."}
+      ]
+    },
+    {
+      "start": 42.0,
+      "name": {
+        "zh": "收藏与选集",
+        "en": "Pick an episode"
+      },
+      "lines": [
+        {"start": 42.0, "zh": "第一集已经开播。先把《北境篇》收好。", "en": "Episode one starts. Save the series to Favorites."},
+        {"start": 46.0, "zh": "收藏好了。往下看简介和五集的片名。", "en": "Saved. Scroll down for the synopsis and all five episodes."},
+        {"start": 49.917, "zh": "今晚只看一集，关掉自动连播。", "en": "Just one episode tonight, so turn off autoplay."},
+        {"start": 53.333, "zh": "找到了，第三集《极光入海时》。", "en": "There it is: episode three, When the Aurora Meets the Sea."},
+        {"start": 56.917, "zh": "第三集一开场，极光就映在了海面上。", "en": "Episode three opens on the aurora reflected in the water."}
+      ]
+    },
+    {
+      "start": 60.833,
+      "name": {
+        "zh": "慢放与时间书签",
+        "en": "Time bookmarks"
+      },
+      "lines": [
+        {"start": 60.833, "zh": "一艘小帆船驶过灯塔。先停在这里。", "en": "A sailboat glides past the lighthouse. Pause here."},
+        {"start": 64.25, "zh": "想看清水面的倒影，打开播放设置。", "en": "Open playback settings for a closer look at the reflections."},
+        {"start": 67.667, "zh": "把播放速度调到 0.75 倍。", "en": "Slow playback to 0.75×."},
+        {"start": 70.75, "zh": "还想留住这一幕，切到「书签」。", "en": "Keep this moment handy. Open Bookmarks."},
+        {"start": 74.042, "zh": "记录当前时间，书签保存在这个浏览器里。", "en": "Bookmark this time. Bookmarks stay in this browser."},
+        {"start": 77.833, "zh": "写下「极光下的帆船」，保存笔记。", "en": "Add a note, “Sailboat under the aurora,” and save it."},
+        {"start": 81.417, "zh": "以后点这条书签，就能回到第 7 秒。", "en": "Select this bookmark to jump back to 0:07."},
+        {"start": 84.833, "zh": "继续播放，慢慢看帆船划过水面。", "en": "Press play to watch the boat drift across the inlet."}
+      ]
+    },
+    {
+      "start": 87.917,
+      "name": {
+        "zh": "收藏与观看历史",
+        "en": "Watch history"
+      },
+      "lines": [
+        {"start": 87.917, "zh": "准备换到手机看，先在电脑上暂停。", "en": "Pause here before switching to the phone."},
+        {"start": 91.333, "zh": "先到「收藏」看看刚才存下的系列。", "en": "Check the series we saved in Favorites."},
+        {"start": 94.542, "zh": "《北境篇》排在最前面。再看看「历史」。", "en": "Northern Shores is first. Now open History."},
+        {"start": 98.125, "zh": "时间线记着第三集，已经看了 31%。", "en": "The timeline shows episode three at 31%."}
+      ]
+    },
+    {
+      "start": 101.833,
+      "name": {
+        "zh": "手机接着看",
+        "en": "Resume on mobile"
+      },
+      "lines": [
+        {"start": 101.833, "zh": "手机网页登录同一账号，点这条历史记录。", "en": "On the phone, open this entry under the same account."},
+        {"start": 105.917, "zh": "从第 11 秒接着播。点右下角放大到全屏。", "en": "It resumes at 0:11. Tap the lower right for fullscreen."},
+        {"start": 109.833, "zh": "不用重找进度，接着看帆船穿过峡湾。", "en": "The sailboat glides on. No need to find our place again."}
+      ]
+    },
+    {
+      "start": 114.042,
+      "name": {
+        "zh": "给孩子准备片库",
+        "en": "Kids’ library"
+      },
+      "lines": [
+        {"start": 114.042, "zh": "站长打开「播放源」，切到「站点播放源」。", "en": "As site owner, switch from personal to site sources."},
+        {"start": 117.833, "zh": "勾选已接入但停用的「家庭片库」。", "en": "Select the existing, disabled Family Library source."},
+        {"start": 121.042, "zh": "只选这一项，点「站点启用」。", "en": "Choose Enable for site to turn on just this source."},
+        {"start": 124.125, "zh": "现在还是草稿，保存配置才会生效。", "en": "This is still a draft. Save the configuration to apply it."},
+        {"start": 127.708, "zh": "已保存。再从头像菜单打开「家长控制」。", "en": "Saved. Open Parental Controls from the account menu."},
+        {"start": 131.792, "zh": "需先启用家长控制插件。编辑小芽的账号。", "en": "With Parental Controls enabled, edit Sprout’s account."},
+        {"start": 135.708, "zh": "在「内容与搜索」里加上推荐词「海岸手记」。", "en": "Add Coastal Notes as a suggested search and save it."},
+        {"start": 139.792, "zh": "小芽打开自己的片库，点推荐词就能搜。", "en": "Sprout taps the new suggestion in the kids’ library."},
+        {"start": 143.5, "zh": "五篇都找到了，中间就是有极光的《北境篇》。", "en": "All five are here. The aurora story is in the middle."}
+      ]
+    }
+  ]
+}

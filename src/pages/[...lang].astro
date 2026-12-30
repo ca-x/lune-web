@@ -1,4 +1,5 @@
 ---
+import Walkthrough from '../Walkthrough.astro';
 import '@fontsource-variable/manrope/index.css'
 import '../style.css'
 import { features } from '../features'
@@ -89,10 +90,12 @@ const notes=[
 <a class="version" href={repo+'/releases/tag/'+tag}><span></span>LUNE {tag} <b>↗</b></a>
 <h1>{t('把家里的片库，','Your library, ')}<em>{t('装进口袋','on every screen')}</em></h1>
 <p>{intro}</p><div class="ctas"><a class="primary" href="#deploy">{t('用 Docker 部署','Deploy with Docker')} <span>→</span></a><a class="outline" href="#download">{t('下载 Linux 版','Download for Linux')} <span>↓</span></a></div>
+<Walkthrough en={en} link />
 <div id="preview" class="devices">{shots.map((src,i)=><button data-shot class={i?'phone':'desktop'} aria-label={t('放大','Enlarge ')+captions[i]}><img src={src} width={i?780:1600} height={i?1688:1080} alt={captions[i]} fetchpriority="high"/></button>)}</div>
 <div class="captions">{captions.map((s,i)=><button data-zoom={i}>{s} ↗</button>)}</div>
 <dialog aria-label={nav.preview}><button id="close" aria-label={t('关闭','Close')}>×</button><img id="large" alt=""/></dialog>
 </div>
+<Walkthrough en={en} />
 <section id="features"><div class="heading"><div><small>01 / {nav.features}</small><h2>{t('从找片到一起看','From discovery to watch parties')}</h2></div><p>{t('按需启用插件。部分服务需要自备账号、API 密钥或网络环境。','Enable plugins as needed. Some services require an account, API key or network configuration.')}</p></div>
 <div class="catalog">{features.map(([zh,us,rows],i)=><details open={i===0}><summary><span>0{i+1}</span>{t(zh,us)}</summary><div class="entries">{rows.map(([a,b,c,d])=><article><h3>{t(a,b)}</h3><p>{t(c,d)}</p></article>)}</div></details>)}</div></section>
 <section id="plans"><small>02 / {nav.plans}</small><h2>{t('选择适合你的版本','Choose an edition')}</h2><div class="plans">{plans.map(([name,...values])=><article><h3>{name}</h3><p>{values[3]}</p><dl>{[t('成员账号','Members'),t('其中儿童账号','Child accounts'),t('用户组','Groups')].map((item,i)=><div><dt>{item}</dt><dd>{values[i]}</dd></div>)}</dl></article>)}</div>
@@ -179,7 +182,7 @@ const notes=[
   </div>
 </section>
 </main>
-<footer><p>{t('月白仅提供软件功能，不提供影视内容。请使用自有或获授权的媒体。','LUNE provides software only. Use your own media or content you have permission to access.')}<br/>{t('演示片库影像来自','Demo imagery from')} <a href="https://images.nasa.gov/">NASA</a>.</p><div><a href="#license">{t('代码授权','Code licensing')}</a><a href="mailto:fnme@duck.com">{t('联系','Contact')}</a><a href={repo}>GitHub ↗</a></div></footer>
+<footer><p>{t('月白仅提供软件功能，不提供影视内容。请使用自有或获授权的媒体。','LUNE provides software only. Use your own media or content you have permission to access.')}<br/>{t('演示片库影像来自','Demo imagery from')} <a href="https://images.nasa.gov/">NASA</a>.</p><div><a href={t('/', '/en/')}>{t('CA-X 主页', 'CA-X home')}</a><a href="#license">{t('代码授权','Code licensing')}</a><a href="mailto:fnme@duck.com">{t('联系','Contact')}</a><a href={repo}>GitHub ↗</a></div></footer>
 <script>
 const theme=document.querySelector<HTMLSelectElement>('#theme')!;theme.value=document.documentElement.style.colorScheme||'auto';theme.onchange=()=>{document.documentElement.style.colorScheme=theme.value==='auto'?'light dark':theme.value;try{localStorage.setItem('lune-site-theme',theme.value)}catch{}}
 const lang=document.querySelector<HTMLAnchorElement>('#lang')!;lang.onclick=()=>lang.hash=location.hash
