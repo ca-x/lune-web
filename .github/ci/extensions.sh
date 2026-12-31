@@ -32,8 +32,10 @@ fetch_packages() {
     mkdir -p "bundled/$variant"
     for slug in "${slugs[@]}"; do
       path="bundled/$variant/$slug.nshpkg"
-      gh api -H 'Accept: application/vnd.github.raw+json' \
-        "repos/$repo/contents/$prefix$path?ref=$sha" > "$path"
+      # gh filters terminal control sequences even when piping raw binary.
+      # Decode GitHub's base64 JSON instead of passing bytecode through it.
+      gh api "repos/$repo/contents/$prefix$path?ref=$sha" \
+        --jq 'select(.encoding == "base64") | .content' | base64 --decode > "$path"
       test -s "$path"
     done
   done
