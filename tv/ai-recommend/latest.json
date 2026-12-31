@@ -1,13 +1,13 @@
 {
   "id": "org.eu.czyt.lune.tv.ai-recommend",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "platforms": {},
   "package": {
-    "version": "1.0.0",
-    "build": 1,
+    "version": "1.0.1",
+    "build": 2,
     "url": "https://ca-x.github.io/lune-web/updates/extensions/tv/ai-recommend/ai-recommend.nshpkg",
-    "sha256": "b3f0d18fbccabdb87b4d578ca485055a45c90fa04114c358a71a41e1055f127a",
-    "size": 8682,
+    "sha256": "42320d03a32a9cf167959b552e364e31b7fcec1487e317083efd760cb4031837",
+    "size": 8671,
     "minRuntime": "0.12.0",
     "requires": {
       "nsh-ui": {
