@@ -1,0 +1,57 @@
+name: LUNE extensions
+run-name: Publish extensions from ${{ inputs.tag }}
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: extensions-vX.Y.Z (public packages) or client-vX.Y.Z (initial private bundle)
+        required: true
+        type: string
+permissions:
+  contents: write
+concurrency: lune-extension-updates
+jobs:
+  publish:
+    if: github.repository == 'ca-x/lune-web' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Verify NSH 0.12.0
+        working-directory: ${{ runner.temp }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v0.12.0 -R longbridge/nsh -p nsh-linux-x86_64.tar.gz
+          echo '51bfac1ad4a0cda659142aa786fb90de2f141ef26c8c93571348c13a9a693cb0  nsh-linux-x86_64.tar.gz' | sha256sum -c -
+          tar xzf nsh-linux-x86_64.tar.gz nsh/bin/nsh
+          echo "$PWD/nsh/bin" >> "$GITHUB_PATH"
+      - name: Read trusted host config and optional initial client bundle
+        env:
+          TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ secrets.SRC_READ_TOKEN }}
+        run: bash .github/ci/extensions.sh fetch
+      - name: Read twelve packages from the public release tag
+        if: startsWith(inputs.tag, 'extensions-v')
+        env:
+          TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/ci/extensions.sh fetch-public
+      - name: Prepare independent data branch
+        run: bash .github/ci/extensions.sh prepare
+      - name: Verify extensions and sign manifests
+        env:
+          LUNE_UPDATE_KEY: ${{ secrets.LUNE_UPDATE_KEY }}
+        run: bash .github/ci/extensions.sh sign
+      - name: Publish the complete snapshot without changing Releases
+        working-directory: ${{ runner.temp }}/extension-updates
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          # The mixed reset intentionally leaves previous immutable feeds out of the worktree.
+          git add --ignore-removal -- standard tv
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Extension updates from $TAG"
+          git -c credential.helper='!gh auth git-credential' push origin HEAD:refs/heads/extension-updates

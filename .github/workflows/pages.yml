@@ -4,7 +4,7 @@ on:
     branches: [main]
   workflow_dispatch:
   workflow_run:
-    workflows: [Release Lune, LUNE client]
+    workflows: [Release Lune, LUNE client, LUNE extensions]
     types: [completed]
     branches: [main]
 concurrency: lune-public
@@ -66,6 +66,8 @@ jobs:
               mv "dist/updates/tv-$f" "dist/updates/tv/$f"
             done
           fi
+      - name: Include the last published extension feeds
+        run: bash .github/ci/extensions.sh pages
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
