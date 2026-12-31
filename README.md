@@ -10,6 +10,8 @@
 
 在 Actions 中手动运行 Release Lune（`vX.Y.Z`）或 LUNE client（`client-vX.Y.Z`），填写已存在的版本标签。勾选 verify 只构建不发布。没有定时检查或跨仓库触发。GitHub Actions 从指定版本构建 Linux 双架构镜像、Linux 归档和各平台客户端，直接发布到本仓库 Releases。客户端使用 `client-v` 标签，不改变服务端 Latest。发布成功后 Website 自动更新官网和签名更新清单，也可手动运行 Website。网站下载链接只使用公开 Release 的已上传文件。
 
+Apple Silicon 客户端在 Ubuntu 上使用 [apple-cross-action](https://github.com/ShintoKosei/apple-cross-action) 交叉编译、签名并生成 DMG 和更新归档，不占用 macOS runner。仅在仓库所有者接受 [Apple SDK 协议](https://www.apple.com/legal/sla/docs/xcode.pdf) 并确认有权在该 CI 环境使用 SDK 后，才可设置 Actions 变量 `LUNE_APPLE_SDK_LICENSE_ACCEPTED=true`。未设置时可勾选 `skip_macos` 先发布其他平台，之后对同一标签单独勾选 `add_macos` 补发，已有安装包不重建。
+
 ## 代码授权与使用范围 · Code licensing
 
 [中文授权说明](https://ca-x.github.io/lune-web/#license) · [English licensing guide](https://ca-x.github.io/lune-web/en/#license)

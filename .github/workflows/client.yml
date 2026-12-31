@@ -37,6 +37,15 @@ jobs:
       - env:
           TAG: ${{ inputs.tag }}
         run: '[[ $TAG =~ ^client-v[0-9]+\.[0-9]+\.[0-9]+$ ]]'
+      - name: Require SDK consent for Apple Silicon builds
+        if: inputs.add_macos || !inputs.skip_macos
+        env:
+          ACCEPTED: ${{ vars.LUNE_APPLE_SDK_LICENSE_ACCEPTED }}
+        run: |
+          if [[ $ACCEPTED != true ]]; then
+            echo '::error::Apple SDK consent is required. Check LUNE_APPLE_SDK_LICENSE_ACCEPTED or select skip_macos.'
+            exit 1
+          fi
       - name: Resolve private tag to a commit
         id: source
         env:
@@ -52,7 +61,7 @@ jobs:
       fail-fast: false
       matrix:
         target: ${{ fromJSON(inputs.add_macos && '["macos"]' || inputs.skip_macos && '["linux","windows","android","android-tv"]' || '["linux","windows","macos","android","android-tv"]') }}
-    runs-on: ${{ matrix.target == 'macos' && vars.LUNE_APPLE_SDK_LICENSE_ACCEPTED != 'true' && 'macos-latest' || matrix.target == 'windows' && 'windows-2025' || 'ubuntu-24.04' }}
+    runs-on: ${{ matrix.target == 'windows' && 'windows-2025' || 'ubuntu-24.04' }}
     defaults:
       run:
         shell: bash
@@ -82,7 +91,6 @@ jobs:
           [[ $TAG == client-v$(node -p "require('./nsh.json').version") ]]
           case "$RUNNER_OS" in
             Linux) file=nsh-linux-x86_64.tar.gz; digest="$NSH_LINUX_SHA256" ;;
-            macOS) file=nsh-macos-arm64.tar.gz; digest=630bf19f5a5c056029a3d6d87053ba3432773b0d5abc936663c8932dd75ed5b2 ;;
             Windows) file=nsh-windows-x86_64.zip; digest=d2301b25c0356f74ff3fdbcf738a527f0eaec168ede43b5263639e7460073430 ;;
           esac
           gh release download "$NSH_TAG" -R longbridge/nsh -p "$file"
@@ -97,7 +105,7 @@ jobs:
             node tools/prepare.mjs
           fi
           mkdir release
-      - if: runner.os == 'Linux' && (matrix.target == 'linux' || matrix.target == 'macos')
+      - if: matrix.target == 'linux' || matrix.target == 'macos'
         run: sudo apt-get update && sudo apt-get install -y libdbus-1-dev libwebkitgtk-6.0-dev libxdo-dev libasound2-dev xvfb xauth
       - if: startsWith(matrix.target, 'android')
         run: |
@@ -114,27 +122,37 @@ jobs:
           LUNE_ANDROID_KEYSTORE: ${{ secrets.LUNE_ANDROID_KEYSTORE }}
           NSH_KEYSTORE_PASSWORD: ${{ secrets.LUNE_ANDROID_PASSWORD }}
         run: bash tools/android.sh "$TARGET" > "$RUNNER_TEMP/android.log" 2>&1
-      - name: Set up Darwin cross toolchain (only with explicit SDK consent)
-        if: matrix.target == 'macos' && runner.os == 'Linux'
+      - name: Set up Darwin cross toolchain on Ubuntu
+        if: matrix.target == 'macos'
         id: apple
         uses: ShintoKosei/apple-cross-action/actions/setup@75c99e41b35b3e8ba1f0885b0a02afebf6f58c27 # v2.0.1
         with:
           accept-apple-sdk-license: ${{ vars.LUNE_APPLE_SDK_LICENSE_ACCEPTED }}
           deployment-target: '14.0'
-      - name: Build Apple Silicon app with native NSH modules
+      - name: Cross-compile Apple Silicon app with native NSH modules
         if: matrix.target == 'macos'
         env:
           ARM_TOOLCHAIN: ${{ steps.apple.outputs.cmake-toolchain-arm64 }}
           MACOSX_DEPLOYMENT_TARGET: '14.0'
         run: |
-          if [[ $RUNNER_OS == Linux ]]; then
-            rustup target add aarch64-apple-darwin
-            test -s "$ARM_TOOLCHAIN"
-            export CMAKE_TOOLCHAIN_FILE_aarch64_apple_darwin="$ARM_TOOLCHAIN"
-            export CC_aarch64_apple_darwin=clang
-          fi
+          test -d "$SDKROOT/System/Library/Frameworks"
+          test -s "$ARM_TOOLCHAIN"
+          rustup target add aarch64-apple-darwin
+          sudo apt-get install -y clang-18 libclang-18-dev
+          # Keep the SDK linker and flags, but use clang's own headers for QuickJS.
+          export CMAKE_TOOLCHAIN_FILE_aarch64_apple_darwin="$ARM_TOOLCHAIN"
+          export CC_aarch64_apple_darwin=clang-18
+          export LIBCLANG_PATH=/usr/lib/llvm-18/lib
+
+          # NSH's PNG converter requires sips/iconutil. Let apple-cross-action
+          # convert the original icon before signing instead.
+          cp "$(jq -er '.icon.macos' nsh.json)" "$RUNNER_TEMP/AppIcon.png"
+          cp nsh.json "$RUNNER_TEMP/nsh-macos.json"
+          trap 'cp "$RUNNER_TEMP/nsh-macos.json" nsh.json' EXIT
+          jq 'del(.icon.macos)' "$RUNNER_TEMP/nsh-macos.json" > nsh.json
           nsh package --target macos --arch arm64 > "$RUNNER_TEMP/package.log" 2>&1
-          COPYFILE_DISABLE=1 tar -cf release/LUNE.tar -C .nsh/out LUNE.app
+          diff -qr bundled/standard .nsh/out/LUNE.app/Contents/Resources/nsh/assets/extensions
+          tar -cf release/LUNE.tar -C .nsh/out LUNE.app -C "$RUNNER_TEMP" AppIcon.png
       - uses: actions/upload-artifact@v4
         if: matrix.target == 'macos'
         with:
@@ -179,7 +197,9 @@ jobs:
           TAG: ${{ inputs.tag }}
         run: |
           tar xf LUNE.tar
+          test -s AppIcon.png
           test -s LUNE.app/Contents/Resources/nsh/bundle.nshc
+          test -s LUNE.app/Contents/Resources/nsh/assets/nsh-updater.json
           # Reject a generic runner without LUNE's native module.
           LC_ALL=C grep -aqF 'lune-native' LUNE.app/Contents/MacOS/LUNE
           python3 - <<'PY'
@@ -189,6 +209,8 @@ jobs:
           assert info['CFBundleIdentifier'] == 'org.eu.czyt.lune'
           assert 'client-v' + info['CFBundleShortVersionString'] == os.environ['TAG']
           PY
+      - name: Enable multi-resolution ICNS generation
+        run: sudo apt-get update && sudo apt-get install -y python3-pil
       - uses: ShintoKosei/apple-cross-action/actions/setup@75c99e41b35b3e8ba1f0885b0a02afebf6f58c27 # v2.0.1
         with:
           skip-sdk: 'true'
@@ -198,6 +220,7 @@ jobs:
           app-name: LUNE
           bundle-id: org.eu.czyt.lune
           app-bundle: LUNE.app
+          icon-path: AppIcon.png
           min-macos-version: '14.0'
           strip-symbols: 'false'
           codesign-identity: adhoc
@@ -221,6 +244,7 @@ jobs:
           mkdir release unpacked
           prefix="release/LUNE-${TAG#client-v}-macos-aarch64"
           test -s "$DMG"
+          test -s "$APP/Contents/Resources/AppIcon.icns"
           tar xzf "$ARCHIVE" -C unpacked
           diff -qr "$APP" unpacked/LUNE.app
           cp "$ARCHIVE" "$prefix.tar.gz"
