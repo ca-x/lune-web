@@ -12,7 +12,7 @@ on:
         type: boolean
         default: false
       skip_macos:
-        description: Omit macOS when GitHub ARM runners are unavailable
+        description: Omit macOS from this release
         type: boolean
         default: false
       verify:
@@ -20,8 +20,8 @@ on:
         type: boolean
         default: false
 env:
-  NSH_TAG: v0.11.1
-  NSH_LINUX_SHA256: 2458511b198e31e2c561a5ca4ac34bc84d0f4bcf3359eff6980d3c23385087b5
+  NSH_TAG: v0.12.0
+  NSH_LINUX_SHA256: 51bfac1ad4a0cda659142aa786fb90de2f141ef26c8c93571348c13a9a693cb0
 permissions:
   contents: read
 concurrency:
@@ -52,7 +52,7 @@ jobs:
       fail-fast: false
       matrix:
         target: ${{ fromJSON(inputs.add_macos && '["macos"]' || inputs.skip_macos && '["linux","windows","android","android-tv"]' || '["linux","windows","macos","android","android-tv"]') }}
-    runs-on: ${{ matrix.target == 'macos' && 'macos-latest' || matrix.target == 'windows' && 'windows-2025' || 'ubuntu-24.04' }}
+    runs-on: ${{ matrix.target == 'macos' && vars.LUNE_APPLE_SDK_LICENSE_ACCEPTED != 'true' && 'macos-latest' || matrix.target == 'windows' && 'windows-2025' || 'ubuntu-24.04' }}
     defaults:
       run:
         shell: bash
@@ -82,8 +82,8 @@ jobs:
           [[ $TAG == client-v$(node -p "require('./nsh.json').version") ]]
           case "$RUNNER_OS" in
             Linux) file=nsh-linux-x86_64.tar.gz; digest="$NSH_LINUX_SHA256" ;;
-            macOS) file=nsh-macos-arm64.tar.gz; digest=d9256eac09a4ace10a65efadf1b0251a7bd8da655676c7fa828d42bcad7ecbbd ;;
-            Windows) file=nsh-windows-x86_64.zip; digest=1fd76c6694523373cdcc0e7fdc9c9c18d3e8d4e8bd88e7c925d0a51134435be6 ;;
+            macOS) file=nsh-macos-arm64.tar.gz; digest=630bf19f5a5c056029a3d6d87053ba3432773b0d5abc936663c8932dd75ed5b2 ;;
+            Windows) file=nsh-windows-x86_64.zip; digest=d2301b25c0356f74ff3fdbcf738a527f0eaec168ede43b5263639e7460073430 ;;
           esac
           gh release download "$NSH_TAG" -R longbridge/nsh -p "$file"
           python -c 'import hashlib,sys,shutil;assert hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest()==sys.argv[2];shutil.unpack_archive(sys.argv[1],"cli")' "$file" "$digest"
@@ -97,7 +97,7 @@ jobs:
             node tools/prepare.mjs
           fi
           mkdir release
-      - if: matrix.target == 'linux'
+      - if: runner.os == 'Linux' && (matrix.target == 'linux' || matrix.target == 'macos')
         run: sudo apt-get update && sudo apt-get install -y libdbus-1-dev libwebkitgtk-6.0-dev libxdo-dev libasound2-dev
       - if: startsWith(matrix.target, 'android')
         run: |
@@ -114,32 +114,121 @@ jobs:
           LUNE_ANDROID_KEYSTORE: ${{ secrets.LUNE_ANDROID_KEYSTORE }}
           NSH_KEYSTORE_PASSWORD: ${{ secrets.LUNE_ANDROID_PASSWORD }}
         run: bash tools/android.sh "$TARGET" > "$RUNNER_TEMP/android.log" 2>&1
-      - if: "!startsWith(matrix.target, 'android')"
+      - name: Set up Darwin cross toolchain (only with explicit SDK consent)
+        if: matrix.target == 'macos' && runner.os == 'Linux'
+        id: apple
+        uses: ShintoKosei/apple-cross-action/actions/setup@75c99e41b35b3e8ba1f0885b0a02afebf6f58c27 # v2.0.1
+        with:
+          accept-apple-sdk-license: ${{ vars.LUNE_APPLE_SDK_LICENSE_ACCEPTED }}
+          deployment-target: '14.0'
+      - name: Build Apple Silicon app with native NSH modules
+        if: matrix.target == 'macos'
+        env:
+          ARM_TOOLCHAIN: ${{ steps.apple.outputs.cmake-toolchain-arm64 }}
+          MACOSX_DEPLOYMENT_TARGET: '14.0'
+        run: |
+          if [[ $RUNNER_OS == Linux ]]; then
+            rustup target add aarch64-apple-darwin
+            test -s "$ARM_TOOLCHAIN"
+            export CMAKE_TOOLCHAIN_FILE_aarch64_apple_darwin="$ARM_TOOLCHAIN"
+            export CC_aarch64_apple_darwin=clang
+          fi
+          nsh package --target macos --arch arm64 > "$RUNNER_TEMP/package.log" 2>&1
+          COPYFILE_DISABLE=1 tar -cf release/LUNE.tar -C .nsh/out LUNE.app
+      - uses: actions/upload-artifact@v4
+        if: matrix.target == 'macos'
+        with:
+          name: unsigned-macos
+          path: client/release/LUNE.tar
+          retention-days: 1
+          if-no-files-found: error
+      - if: matrix.target == 'linux' || matrix.target == 'windows'
         run: |
           exec > "$RUNNER_TEMP/package.log" 2>&1
-          if [[ $TARGET == macos ]]; then nsh package --target macos --sign -; else nsh package --target "$TARGET"; fi
+          nsh package --target "$TARGET"
           cp .nsh/out/LUNE-*-*.* release/
       - name: Build and smoke-test Windows installer
         if: matrix.target == 'windows'
         shell: pwsh
         run: ./tools/windows.ps1
-      - name: Build and verify macOS disk image
-        if: matrix.target == 'macos'
-        run: bash tools/macos-dmg.sh
       - uses: actions/upload-artifact@v4
+        if: matrix.target != 'macos'
         with:
           name: client-${{ matrix.target }}
           path: |
             client/release/LUNE-*-linux-x86_64.tar.gz
-            client/release/LUNE-*-macos-aarch64.tar.gz
-            client/release/LUNE-*-macos-aarch64.dmg
             client/release/LUNE-*-windows-x86_64-Setup.exe
             client/release/LUNE-*-windows-x86_64.zip
             client/release/lune-android.apk
             client/release/lune-android-tv.apk
           if-no-files-found: error
+  macos-package:
+    needs: build
+    if: inputs.add_macos || !inputs.skip_macos
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: unsigned-macos
+      - name: Check NSH bundle before signing
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          tar xf LUNE.tar
+          test -s LUNE.app/Contents/Resources/nsh/bundle.nshc
+          # Reject a generic runner without LUNE's native module.
+          LC_ALL=C grep -aqF 'lune-native' LUNE.app/Contents/MacOS/LUNE
+          python3 - <<'PY'
+          import os, plistlib
+          with open('LUNE.app/Contents/Info.plist', 'rb') as f:
+              info = plistlib.load(f)
+          assert info['CFBundleIdentifier'] == 'org.eu.czyt.lune'
+          assert 'client-v' + info['CFBundleShortVersionString'] == os.environ['TAG']
+          PY
+      - uses: ShintoKosei/apple-cross-action/actions/setup@75c99e41b35b3e8ba1f0885b0a02afebf6f58c27 # v2.0.1
+        with:
+          skip-sdk: 'true'
+      - id: package
+        uses: ShintoKosei/apple-cross-action/actions/package@75c99e41b35b3e8ba1f0885b0a02afebf6f58c27 # v2.0.1
+        with:
+          app-name: LUNE
+          bundle-id: org.eu.czyt.lune
+          app-bundle: LUNE.app
+          min-macos-version: '14.0'
+          strip-symbols: 'false'
+          codesign-identity: adhoc
+          build-dmg: 'true'
+          build-updater-archive: 'true'
+      - uses: ShintoKosei/apple-cross-action/actions/verify@75c99e41b35b3e8ba1f0885b0a02afebf6f58c27 # v2.0.1
+        with:
+          path: ${{ steps.package.outputs.app-path }}
+          arches: arm64
+          require-signed: 'true'
+      - uses: ShintoKosei/apple-cross-action/actions/verify@75c99e41b35b3e8ba1f0885b0a02afebf6f58c27 # v2.0.1
+        with:
+          path: ${{ steps.package.outputs.dmg-paths }}
+      - name: Keep NSH update manifest filenames and check archived app
+        env:
+          TAG: ${{ inputs.tag }}
+          APP: ${{ steps.package.outputs.app-path }}
+          DMG: ${{ steps.package.outputs.dmg-paths }}
+          ARCHIVE: ${{ steps.package.outputs.updater-archive-paths }}
+        run: |
+          mkdir release unpacked
+          prefix="release/LUNE-${TAG#client-v}-macos-aarch64"
+          test -s "$DMG"
+          tar xzf "$ARCHIVE" -C unpacked
+          diff -qr "$APP" unpacked/LUNE.app
+          cp "$ARCHIVE" "$prefix.tar.gz"
+          cp "$DMG" "$prefix.dmg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: client-macos
+          path: release/
+          if-no-files-found: error
   publish:
-    needs: [validate, build]
+    needs: [validate, build, macos-package]
+    if: ${{ !cancelled() && needs.validate.result == 'success' && needs.build.result == 'success' && (needs.macos-package.result == 'success' || (inputs.skip_macos && !inputs.add_macos)) }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
