@@ -1,0 +1,18 @@
+{
+  "id": "org.eu.czyt.lune.tv.xiaoya",
+  "version": "1.0.0",
+  "platforms": {},
+  "package": {
+    "version": "1.0.0",
+    "build": 1,
+    "url": "https://ca-x.github.io/lune-web/updates/extensions/tv/xiaoya/by-sha256/7217b24c18e1f681e5bae42304dc761c20d7ee0addb3c7211bc919590c055ab3/xiaoya.nshpkg",
+    "sha256": "7217b24c18e1f681e5bae42304dc761c20d7ee0addb3c7211bc919590c055ab3",
+    "size": 7011,
+    "minRuntime": "0.12.0",
+    "requires": {
+      "nsh-ui": {
+        "version": "0.3.0"
+      }
+    }
+  }
+}

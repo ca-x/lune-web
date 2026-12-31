@@ -1,0 +1,18 @@
+{
+  "id": "org.eu.czyt.lune.tv.hls-ad-filter",
+  "version": "1.0.0",
+  "platforms": {},
+  "package": {
+    "version": "1.0.0",
+    "build": 2,
+    "url": "https://ca-x.github.io/lune-web/updates/extensions/tv/hls-ad-filter/hls-ad-filter.nshpkg",
+    "sha256": "5b98b4611f98994e1c6f5719d3c8b62bd73856ac63b1572a845ee332f7e7bbf7",
+    "size": 5805,
+    "minRuntime": "0.12.0",
+    "requires": {
+      "nsh-ui": {
+        "version": "0.3.0"
+      }
+    }
+  }
+}
