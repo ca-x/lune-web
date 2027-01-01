@@ -1,0 +1,18 @@
+{
+  "id": "org.eu.czyt.lune.org.eu.czyt.bilibili",
+  "version": "1.0.0",
+  "platforms": {},
+  "package": {
+    "version": "1.0.0",
+    "build": 1,
+    "url": "https://ca-x.github.io/lune-web/updates/extensions/standard/org.eu.czyt.bilibili/by-sha256/e8d596557a5d7f69ef8a89227da5db3d78ada627c7bf023207469fb4d6454cb0/org.eu.czyt.bilibili.nshpkg",
+    "sha256": "e8d596557a5d7f69ef8a89227da5db3d78ada627c7bf023207469fb4d6454cb0",
+    "size": 4359,
+    "minRuntime": "0.12.0",
+    "requires": {
+      "nsh-ui": {
+        "version": "0.3.0"
+      }
+    }
+  }
+}

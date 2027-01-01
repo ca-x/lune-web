@@ -1,0 +1,18 @@
+{
+  "id": "org.eu.czyt.lune.org.eu.czyt.rss",
+  "version": "1.0.0",
+  "platforms": {},
+  "package": {
+    "version": "1.0.0",
+    "build": 1,
+    "url": "https://ca-x.github.io/lune-web/updates/extensions/standard/org.eu.czyt.rss/org.eu.czyt.rss.nshpkg",
+    "sha256": "09c3b262fdb9a9ad87eb8c7712c0a2e3c989500df1780029e5c0b28d42b70cdf",
+    "size": 9366,
+    "minRuntime": "0.12.0",
+    "requires": {
+      "nsh-ui": {
+        "version": "0.3.0"
+      }
+    }
+  }
+}
