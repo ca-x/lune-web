@@ -4,6 +4,10 @@ source_dir=${RUNNER_TEMP:?}/extension-input
 snapshot=$RUNNER_TEMP/extension-updates
 variants=(standard tv)
 slugs=(hls-ad-filter douban-mirror ai-recommend parental-control content-source xiaoya)
+market_only=(org.eu.czyt.bilibili org.eu.czyt.rss)
+if [[ $1 == pages || ${TAG:-} == extensions-* ]]; then
+  slugs+=("${market_only[@]}")
+fi
 
 # A missing branch is normal before the first publication. Network failures
 # must fail deployment rather than silently removing previously published feeds.
@@ -96,6 +100,10 @@ case $1 in
     for variant in "${variants[@]}"; do
       for slug in "${slugs[@]}"; do
         dir="$variant/$slug"
+        # Snapshots before the first independent source release lack these slots.
+        if [[ " ${market_only[*]} " == *" $slug "* ]] && ! git -C "$snapshot" cat-file -e "HEAD:$dir" 2>/dev/null; then
+          continue
+        fi
         copy_feed "$dir" "$slug"
         if git -C "$snapshot" cat-file -e "HEAD:$dir/by-sha256" 2>/dev/null; then
           hashes=$(git -C "$snapshot" ls-tree -d --name-only "HEAD:$dir/by-sha256")

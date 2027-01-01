@@ -42,6 +42,7 @@ jobs:
         run: bash .github/ci/extensions.sh prepare
       - name: Verify extensions and sign manifests
         env:
+          TAG: ${{ inputs.tag }}
           LUNE_UPDATE_KEY: ${{ secrets.LUNE_UPDATE_KEY }}
         run: bash .github/ci/extensions.sh sign
       - name: Publish the complete snapshot without changing Releases
